@@ -1,0 +1,2354 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="제주 여행지도" />
+  <meta name="description" content="제주도 3박 4일 가족여행 실시간 GPS 지도, 방문 진행 관리 및 네이버지도 원클릭 자동차 길찾기 앱" />
+  <title>제주도 3박 4일 GPS 여행 지도</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --naver: #03c75a;
+      --naver-hover: #02b150;
+      --danger: #dc2626;
+      --warn-bg: #fff7ed;
+      --warn-border: #fdba74;
+      --warn-text: #9a3412;
+      --ok-bg: #f0fdf4;
+      --ok-text: #166534;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+      --day1: #2563EB;
+      --day2: #16A34A;
+      --day3: #EA580C;
+      --day4: #7C3AED;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --text-muted: #cbd5e1;
+      --border: #334155;
+      --warn-bg: #431407;
+      --warn-border: #9a3412;
+      --warn-text: #fed7aa;
+      --ok-bg: #052e16;
+      --ok-text: #86efac;
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background: var(--bg); color: var(--text);
+      font-size: 14px; line-height: 1.45;
+    }
+    button {
+      font: inherit; color: inherit; cursor: pointer;
+      border: none; background: none; padding: 0;
+      min-height: 44px; min-width: 44px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 10px; transition: background 0.15s, transform 0.1s;
+    }
+    button:active { transform: scale(0.98); }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* App Shell */
+    .app-shell {
+      display: flex; flex-direction: column;
+      width: 100%; height: 100dvh; height: 100vh;
+      overflow: hidden; position: relative;
+    }
+
+    /* Header */
+    .top-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(6px + var(--safe-top)) 10px 6px 12px;
+      z-index: 600; flex-shrink: 0;
+    }
+    .header-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .brand-wrap { min-width: 0; flex: 1; }
+    .brand-title {
+      font-size: 15px; font-weight: 800; letter-spacing: -0.02em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin: 0;
+    }
+    .header-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .icon-btn {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: var(--surface-2); font-size: 16px;
+    }
+    .gps-pill {
+      height: 36px; min-height: 44px; padding: 0 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; gap: 5px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .gps-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex-shrink: 0;
+    }
+    .gps-pill.ok .gps-dot { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,0.25); }
+    .gps-pill.stale .gps-dot { background: #f59e0b; }
+    .gps-pill.err .gps-dot { background: #ef4444; }
+    .gps-pill.searching .gps-dot { background: #3b82f6; animation: pulseDot 1.2s infinite; }
+
+    /* Day Tabs */
+    .day-tabs {
+      display: flex; gap: 6px; margin-top: 6px;
+      overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+    }
+    .day-tabs::-webkit-scrollbar { display: none; }
+    .day-tab {
+      flex: 1 0 auto; min-width: 58px; height: 44px; padding: 0 10px;
+      border-radius: 10px; font-size: 13px; font-weight: 700;
+      background: var(--surface-2); color: var(--text-muted);
+      border: 2px solid transparent; white-space: nowrap;
+    }
+    .day-tab.active { color: #fff; }
+    .day-tab[data-day="1"].active { background: var(--day1); }
+    .day-tab[data-day="2"].active { background: var(--day2); }
+    .day-tab[data-day="3"].active { background: var(--day3); }
+    .day-tab[data-day="4"].active { background: var(--day4); }
+    .day-tab[data-day="all"].active { background: #0f172a; }
+    [data-theme="dark"] .day-tab[data-day="all"].active { background: #38bdf8; color: #0f172a; }
+
+    /* Offline Banner */
+    .offline-banner {
+      display: none; background: #fef3c7; color: #92400e;
+      padding: 6px 12px; font-size: 12px; font-weight: 600;
+      border-bottom: 1px solid #fcd34d; z-index: 590; flex-shrink: 0;
+    }
+    .offline-banner.show { display: block; }
+
+    /* Main Workspace (Map + Bottom Sheet) */
+    .workspace {
+      position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden;
+    }
+    #map {
+      width: 100%; height: 100%; z-index: 1; background: #e2e8f0;
+    }
+    [data-theme="dark"] #map { background: #0b1220; }
+    [data-theme="dark"] .leaflet-tile-pane { filter: brightness(0.86) contrast(1.06); }
+
+    /* Map Floating Controls */
+    .map-controls {
+      position: absolute; top: 10px; right: 10px; z-index: 450;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .map-fab {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: var(--surface); color: var(--text);
+      box-shadow: var(--shadow); border: 1px solid var(--border);
+      font-size: 17px; font-weight: 700;
+    }
+    .map-fab.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+    .route-mode-badge {
+      position: absolute; top: 10px; left: 10px; z-index: 450;
+      background: rgba(15, 23, 42, 0.82); color: #fff;
+      padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 600;
+      max-width: calc(100% - 70px); pointer-events: none;
+    }
+
+    /* Bottom Sheet */
+    .bottom-sheet {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 500;
+      background: var(--surface);
+      border-top-left-radius: 18px; border-top-right-radius: 18px;
+      box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.16);
+      border-top: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      height: 48%; max-height: 86%;
+      transition: height 0.22s ease;
+      padding-bottom: var(--safe-bottom);
+    }
+    .bottom-sheet.collapsed { height: 128px; }
+    .bottom-sheet.expanded { height: 84%; }
+    .app-shell.map-fullscreen .bottom-sheet { height: 54px; overflow: hidden; }
+
+    .sheet-handle-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 12px 2px; flex-shrink: 0; gap: 6px;
+    }
+    .sheet-grab-btn {
+      flex: 1; min-height: 44px; justify-content: center; flex-direction: column; gap: 3px;
+    }
+    .sheet-grab-pill {
+      width: 38px; height: 4px; border-radius: 99px; background: var(--border);
+    }
+    .sheet-grab-label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+
+    /* Next Destination Quick Bar */
+    .next-bar {
+      margin: 0 10px 8px; padding: 10px;
+      border-radius: 12px; background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-shrink: 0;
+    }
+    .next-info { min-width: 0; flex: 1; }
+    .next-kicker {
+      font-size: 11px; font-weight: 700; color: var(--primary);
+      display: flex; align-items: center; gap: 5px;
+    }
+    .next-name {
+      font-size: 14px; font-weight: 800; margin-top: 1px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .next-sub {
+      font-size: 11px; color: var(--text-muted); margin-top: 1px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .btn-naver {
+      background: var(--naver); color: #fff; font-weight: 800; font-size: 13px;
+      padding: 0 12px; height: 44px; border-radius: 10px; flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .btn-naver:hover { background: var(--naver-hover); }
+
+    /* Progress & Summary Strip */
+    .summary-strip {
+      padding: 0 12px 8px; flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .progress-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; font-weight: 700; gap: 8px; margin-bottom: 5px;
+    }
+    .progress-track {
+      width: 100%; height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; background: var(--primary); border-radius: 99px;
+      transition: width 0.25s ease;
+    }
+    .stats-meta {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;
+      font-size: 11px; color: var(--text-muted);
+    }
+    .stat-chip {
+      background: var(--surface-2); padding: 3px 8px; border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .sheet-tools {
+      display: flex; gap: 6px; margin-top: 6px;
+    }
+    .tool-btn {
+      flex: 1; height: 44px; font-size: 12px; font-weight: 700;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 0 8px; white-space: nowrap;
+    }
+
+    /* Stop List */
+    .stop-list {
+      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 8px 10px 18px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .stop-card {
+      background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 14px; padding: 10px; transition: border-color 0.15s;
+    }
+    .stop-card.selected { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(37,99,235,0.16); }
+    .stop-card.visited { opacity: 0.78; background: var(--ok-bg); }
+    .stop-card.skipped { opacity: 0.62; border-style: dashed; }
+
+    .stop-top {
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+    .check-btn {
+      width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px;
+      border: 2px solid var(--border); background: var(--surface); font-size: 18px;
+    }
+    .stop-card.visited .check-btn {
+      background: #16a34a; border-color: #16a34a; color: #fff;
+    }
+    .stop-main { flex: 1; min-width: 0; cursor: pointer; }
+    .stop-title-row {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .seq-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px;
+      color: #fff; font-size: 11px; font-weight: 800; flex-shrink: 0;
+    }
+    .stop-name {
+      font-size: 14px; font-weight: 800; word-break: keep-all;
+    }
+    .tag {
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      background: var(--surface-2); color: var(--text-muted);
+    }
+    .tag.next { background: #dbeafe; color: #1d4ed8; }
+    .tag.winter { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+    .tag.done { background: #dcfce7; color: #166534; }
+    .tag.skip { background: #e2e8f0; color: #475569; }
+    .stop-sub {
+      font-size: 12px; color: var(--text-muted); margin-top: 3px;
+      word-break: break-all;
+    }
+
+    .stop-actions {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+    }
+    .stop-actions .btn-naver { flex: 1 1 130px; font-size: 13px; }
+    .mini-btn {
+      height: 44px; padding: 0 10px; font-size: 12px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    /* Expandable Details */
+    .stop-details {
+      display: none; margin-top: 10px; padding-top: 10px;
+      border-top: 1px dashed var(--border); font-size: 12px;
+    }
+    .stop-details.open { display: block; }
+    .detail-grid {
+      display: grid; grid-template-columns: 76px 1fr; gap: 5px 8px;
+    }
+    .detail-label { color: var(--text-muted); font-weight: 700; }
+    .detail-val { word-break: break-word; }
+    .winter-box {
+      margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+      background: var(--warn-bg); border: 1px solid var(--warn-border);
+      color: var(--warn-text); font-size: 12px;
+    }
+    .winter-box a { color: inherit; font-weight: 700; text-decoration: underline; }
+
+    /* Custom Leaflet Markers */
+    .custom-marker {
+      display: flex; align-items: center; justify-content: center;
+      width: 30px; height: 30px; border-radius: 50%;
+      color: #fff; font-weight: 800; font-size: 13px;
+      border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    }
+    .custom-marker.visited { background: #16a34a !important; opacity: 0.82; }
+    .custom-marker.skipped { background: #64748b !important; opacity: 0.65; }
+    .custom-marker.next-dest {
+      transform: scale(1.18);
+      box-shadow: 0 0 0 4px rgba(37,99,235,0.35), 0 3px 10px rgba(0,0,0,0.4);
+    }
+    .gps-user-dot {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #2563eb; border: 3px solid #fff;
+      box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.28);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 900;
+      background: rgba(15, 23, 42, 0.58);
+      align-items: flex-end; justify-content: center;
+      padding: 12px 12px calc(12px + var(--safe-bottom));
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 460px; max-height: 85dvh; overflow-y: auto;
+      background: var(--surface); color: var(--text);
+      border-radius: 18px; padding: 16px; box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+    }
+    .modal-title { font-size: 16px; font-weight: 800; margin: 0; }
+    .modal-body p { margin: 0 0 8px; font-size: 13px; color: var(--text-muted); }
+    .modal-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .btn-primary {
+      background: var(--primary); color: #fff; font-weight: 700; width: 100%; padding: 0 14px;
+    }
+    .btn-secondary {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      font-weight: 700; width: 100%; padding: 0 14px;
+    }
+    .btn-danger {
+      background: var(--danger); color: #fff; font-weight: 700; width: 100%; padding: 0 14px;
+    }
+    .form-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .form-field label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+    .form-field input, .form-field select {
+      height: 44px; padding: 0 10px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 14px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: calc(16px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a; color: #fff; padding: 10px 16px;
+      border-radius: 12px; font-size: 13px; font-weight: 600;
+      z-index: 1000; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s; max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Narrow screens (320px~360px) */
+    @media (max-width: 360px) {
+      .brand-title { font-size: 14px; }
+      .gps-pill { padding: 0 7px; font-size: 11px; }
+      .day-tab { min-width: 52px; padding: 0 6px; font-size: 12px; }
+      .next-bar { flex-direction: column; align-items: stretch; }
+      .next-bar .btn-naver { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <header class="top-header">
+    <div class="header-row">
+      <div class="brand-wrap">
+        <h1 class="brand-title">제주 3박 4일 GPS 여행</h1>
+      </div>
+      <div class="header-actions">
+        <button id="gpsStatusBtn" class="gps-pill searching" type="button" aria-label="GPS 수신 상태">
+          <span class="gps-dot"></span>
+          <span id="gpsStatusText">GPS 확인중</span>
+        </button>
+        <button id="winterBtn" class="icon-btn" type="button" aria-label="겨울철 도로 안전정보" title="겨울철 도로 통제·안전정보">❄️</button>
+        <button id="themeBtn" class="icon-btn" type="button" aria-label="라이트/다크 모드 전환" title="테마 전환">🌙</button>
+      </div>
+    </div>
+    <nav class="day-tabs" id="dayTabs" aria-label="여행 일차 선택">
+      <button class="day-tab active" data-day="1" type="button">1일차</button>
+      <button class="day-tab" data-day="2" type="button">2일차</button>
+      <button class="day-tab" data-day="3" type="button">3일차</button>
+      <button class="day-tab" data-day="4" type="button">4일차</button>
+      <button class="day-tab" data-day="all" type="button">전체</button>
+    </nav>
+  </header>
+
+  <div id="offlineBanner" class="offline-banner" role="status">
+    오프라인 모드: 저장된 일정·장소·좌표·방문기록은 열람 가능하며, 지도 타일·도로 경로·네이버지도 길찾기는 인터넷 연결이 필요합니다.
+  </div>
+
+  <main class="workspace">
+    <div id="map" aria-label="제주도 여행 지도"></div>
+    <div id="routeModeBadge" class="route-mode-badge">경로 계산 중...</div>
+
+    <div class="map-controls">
+      <button id="locateBtn" class="map-fab" type="button" title="현재 위치로 이동" aria-label="현재 위치로 이동">◎</button>
+      <button id="followBtn" class="map-fab" type="button" title="자동 위치 추적 ON/OFF" aria-label="자동 위치 추적">🔒</button>
+      <button id="fitBoundsBtn" class="map-fab" type="button" title="선택 일차 전체 보기" aria-label="선택 일차 전체 보기">⛶</button>
+      <button id="fullscreenBtn" class="map-fab" type="button" title="지도 전체화면 전환" aria-label="지도 전체화면">🗺️</button>
+    </div>
+
+    <section class="bottom-sheet" id="bottomSheet" aria-label="여행 일정 목록">
+      <div class="sheet-handle-bar">
+        <button id="sheetToggleBtn" class="sheet-grab-btn" type="button" aria-label="일정 목록 크기 전환">
+          <span class="sheet-grab-pill"></span>
+          <span class="sheet-grab-label" id="sheetToggleLabel">일정 확장 / 축소</span>
+        </button>
+      </div>
+
+      <div class="next-bar" id="nextBar">
+        <div class="next-info">
+          <div class="next-kicker">다음 목적지</div>
+          <div class="next-name" id="nextDestName">불러오는 중...</div>
+          <div class="next-sub" id="nextDestMeta">일정을 확인하는 중입니다.</div>
+        </div>
+        <button id="nextNavBtn" class="btn-naver" type="button">네이버 길찾기</button>
+      </div>
+
+      <div class="summary-strip">
+        <div class="progress-row">
+          <span id="dayProgressText">1일차 0/7 완료</span>
+          <span id="totalProgressText">전체 0/25 (0%)</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="stats-meta" id="dayStatsMeta"></div>
+        <div class="sheet-tools">
+          <button id="addPlaceBtn" class="tool-btn" type="button">+ 장소 추가</button>
+          <button id="restoreBtn" class="tool-btn" type="button">원본 일정 복원</button>
+        </div>
+      </div>
+
+      <div class="stop-list" id="stopList"></div>
+    </section>
+  </main>
+</div>
+
+<!-- GPS Status & Retry Modal -->
+<div class="modal-backdrop" id="gpsModal" role="dialog" aria-modal="true" aria-labelledby="gpsModalTitle">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title" id="gpsModalTitle">실시간 GPS 상태</h2>
+      <button type="button" class="icon-btn" data-close="gpsModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body" id="gpsModalBody"></div>
+    <div class="modal-stack">
+      <button type="button" class="btn-primary" id="gpsRetryBtn">GPS 다시 수신</button>
+      <button type="button" class="btn-secondary" id="gpsCenterModalBtn">현재 위치로 지도 이동</button>
+    </div>
+  </div>
+</div>
+
+<!-- Naver Navigation Fallback / Stale GPS Modal -->
+<div class="modal-backdrop" id="navModal" role="dialog" aria-modal="true" aria-labelledby="navModalTitle">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title" id="navModalTitle">네이버지도 자동차 길찾기</h2>
+      <button type="button" class="icon-btn" data-close="navModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body" id="navModalBody"></div>
+    <div class="modal-stack" id="navModalActions"></div>
+  </div>
+</div>
+
+<!-- Winter Safety Modal -->
+<div class="modal-backdrop" id="winterModal" role="dialog" aria-modal="true" aria-labelledby="winterModalTitle">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title" id="winterModalTitle">❄️ 제주 겨울철 도로·안전정보</h2>
+      <button type="button" class="icon-btn" data-close="winterModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="winter-box" style="margin-top:0; margin-bottom:10px;">
+        <strong>주의:</strong> 실시간 도로 통제 정보는 기상 상황에 따라 수시로 변경됩니다. 본 앱은 실시간 통제 여부를 임의로 정상 통행으로 단정하지 않으며, <strong>1100고지·사려니숲길·산간도로</strong> 이동 전 아래 공식 페이지에서 반드시 확인해 주세요.
+      </div>
+      <div id="winterLinksList" class="modal-stack"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Custom Place Modal -->
+<div class="modal-backdrop" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 class="modal-title" id="addModalTitle">일정에 장소 추가</h2>
+      <button type="button" class="icon-btn" data-close="addModal" aria-label="닫기">✕</button>
+    </div>
+    <form id="addPlaceForm">
+      <div class="form-field">
+        <label for="addDay">추가할 일차</label>
+        <select id="addDay">
+          <option value="1">1일차</option>
+          <option value="2">2일차</option>
+          <option value="3">3일차</option>
+          <option value="4">4일차</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="addName">상호명 / 장소명 (필수)</label>
+        <input id="addName" type="text" required placeholder="예: 애월 카페거리" />
+      </div>
+      <div class="form-field">
+        <label for="addAddr">도로명 주소</label>
+        <input id="addAddr" type="text" placeholder="미입력 시 미확인으로 저장" />
+      </div>
+      <div class="form-field">
+        <label for="addLat">WGS84 위도 (필수, 예: 33.4628)</label>
+        <input id="addLat" type="number" step="any" required placeholder="33.10 ~ 33.60" />
+      </div>
+      <div class="form-field">
+        <label for="addLng">WGS84 경도 (필수, 예: 126.3112)</label>
+        <input id="addLng" type="number" step="any" required placeholder="126.10 ~ 127.00" />
+      </div>
+      <div class="form-field">
+        <label for="addCat">분류</label>
+        <input id="addCat" type="text" placeholder="예: 음식점, 카페, 관광지" />
+      </div>
+      <div class="modal-stack">
+        <button type="submit" class="btn-primary">일정에 추가</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+(function () {
+  'use strict';
+
+  // Fallback itinerary data (identical to ./places.json) for offline/file:// preview safety
+  const EMBEDDED_DATA = {
+  "meta": {
+    "title": "제주도 3박 4일 가족여행 GPS 지도",
+    "verifiedDate": "2026-12-25",
+    "totalStops": 25,
+    "uniquePlaces": 23,
+    "winterSafetyLinks": [
+      {
+        "title": "제주경찰청 도로 통제상황 (1100도로·516도로·산록도로)",
+        "url": "https://www.jjpolice.go.kr/jjpolice/notice/traffic.htm",
+        "desc": "대형·소형 차량 통제 및 월동장구(체인) 의무 구간 공식 확인"
+      },
+      {
+        "title": "제주교통정보센터 실시간 도로 CCTV",
+        "url": "https://www.jejuits.go.kr/",
+        "desc": "1100고지·사려니숲길 입구 등 주요 도로 실시간 적설·결빙 영상"
+      },
+      {
+        "title": "기상청 날씨누리 제주 기상특보",
+        "url": "https://www.weather.go.kr/w/special-report/overall.do",
+        "desc": "대설·강풍·한파 등 제주 산지 및 중산간 기상특보 확인"
+      },
+      {
+        "title": "비짓제주 사려니숲길 공식 이용안내",
+        "url": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500281",
+        "desc": "사려니숲길 운영시간(09:00~17:00), 주차장(붉은오름 입구) 및 통제 안내"
+      }
+    ]
+  },
+  "days": [
+    {
+      "day": 1,
+      "title": "1일차",
+      "subtitle": "제주시 → 함덕·동부 → 서귀포",
+      "color": "#2563EB",
+      "stops": [
+        {
+          "stopId": "d1-1",
+          "placeId": "maducheon"
+        },
+        {
+          "stopId": "d1-2",
+          "placeId": "hamdeok"
+        },
+        {
+          "stopId": "d1-3",
+          "placeId": "london_bagel"
+        },
+        {
+          "stopId": "d1-4",
+          "placeId": "beecave"
+        },
+        {
+          "stopId": "d1-5",
+          "placeId": "marine_animal_museum"
+        },
+        {
+          "stopId": "d1-6",
+          "placeId": "dongbaknang"
+        },
+        {
+          "stopId": "d1-7",
+          "placeId": "seogwipo_hanaro"
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "title": "2일차",
+      "subtitle": "서귀포 → 안덕·오설록 → 송악산",
+      "color": "#16A34A",
+      "stops": [
+        {
+          "stopId": "d2-1",
+          "placeId": "hotel_fine_jeju"
+        },
+        {
+          "stopId": "d2-2",
+          "placeId": "jeongbang_falls"
+        },
+        {
+          "stopId": "d2-3",
+          "placeId": "jeonwonilgi"
+        },
+        {
+          "stopId": "d2-4",
+          "placeId": "aerospace_museum"
+        },
+        {
+          "stopId": "d2-5",
+          "placeId": "osulloc"
+        },
+        {
+          "stopId": "d2-6",
+          "placeId": "songaksan"
+        },
+        {
+          "stopId": "d2-7",
+          "placeId": "gogyul"
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "title": "3일차",
+      "subtitle": "서귀포 → 안덕·한림 → 1100고지 → 서귀포",
+      "color": "#EA580C",
+      "stops": [
+        {
+          "stopId": "d3-1",
+          "placeId": "hotel_fine_jeju"
+        },
+        {
+          "stopId": "d3-2",
+          "placeId": "chungnam_sikdang"
+        },
+        {
+          "stopId": "d3-3",
+          "placeId": "christmas_museum"
+        },
+        {
+          "stopId": "d3-4",
+          "placeId": "troy_farm"
+        },
+        {
+          "stopId": "d3-5",
+          "placeId": "isidore_ranch"
+        },
+        {
+          "stopId": "d3-6",
+          "placeId": "highland_1100"
+        },
+        {
+          "stopId": "d3-7",
+          "placeId": "bada_pig"
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "title": "4일차",
+      "subtitle": "서귀포 → 사려니숲길·돌문화공원 → 제주공항",
+      "color": "#7C3AED",
+      "stops": [
+        {
+          "stopId": "d4-1",
+          "placeId": "hotel_fine_jeju"
+        },
+        {
+          "stopId": "d4-2",
+          "placeId": "saryeoni_entrance"
+        },
+        {
+          "stopId": "d4-3",
+          "placeId": "stone_park"
+        },
+        {
+          "stopId": "d4-4",
+          "placeId": "jeju_airport"
+        }
+      ]
+    }
+  ],
+  "places": {
+    "maducheon": {
+      "id": "maducheon",
+      "name": "마두천칼국수",
+      "roadAddress": "제주특별자치도 제주시 용해로 45, 1층",
+      "lat": 33.5130922,
+      "lng": 126.5030506,
+      "category": "음식점 (칼국수)",
+      "phone": "064-711-9288",
+      "hours": "목~화 10:00~16:00 (라스트오더 15:20~15:30, 재료 소진 시 마감)",
+      "closedDays": "매주 수요일",
+      "parking": "무료 주차 가능 안내와 전용주차장 협소 후기가 혼재 (현장 확인 권장)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "용담이동 940-15 건물 기준 좌표 (VisitJeju·Maptons 교차검증)",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "hamdeok": {
+      "id": "hamdeok",
+      "name": "함덕해수욕장",
+      "roadAddress": "제주특별자치도 제주시 조천읍 함덕리 1004-5 (공영주차장 기준)",
+      "lat": 33.5417485,
+      "lng": 126.6698904,
+      "category": "해수욕장 / 공영주차장",
+      "phone": "064-728-3989",
+      "hours": "상시 개방",
+      "closedDays": "연중무휴",
+      "parking": "무료 공영주차장 완비 (함덕리 1004-5 일대)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 함덕해수욕장 차량 공영주차장(way/284426512) 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "london_bagel": {
+      "id": "london_bagel",
+      "name": "런던베이글뮤지엄 제주",
+      "roadAddress": "제주특별자치도 제주시 구좌읍 동복로 85",
+      "lat": 33.5536,
+      "lng": 126.71559,
+      "category": "카페 / 베이커리",
+      "phone": "0507-1316-2697",
+      "hours": "매일 08:00~18:00",
+      "closedDays": "연중무휴 (당일 재고 소진 시 조기 마감 가능)",
+      "parking": "무료 주차장 / 공용주차장 안내 (혼잡 시간대 대기 주의)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju 등록 매장 좌표 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "beecave": {
+      "id": "beecave",
+      "name": "비케이브",
+      "roadAddress": "제주특별자치도 제주시 조천읍 동백로 122",
+      "lat": 33.5084448,
+      "lng": 126.7200224,
+      "category": "카페 (동굴/정원)",
+      "phone": "0507-1410-8022",
+      "hours": "10:00~18:00 (일부 안내 10:00~17:30, 방문 전 확인 권장)",
+      "closedDays": "출처 상충 (비짓제주 매주 화요일 / 구글지도 화·목 휴무 — 방문 전 확인 필요)",
+      "parking": "자체 주차 공간 보유",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju 등록 지점 좌표 기준",
+      "winterSafety": false,
+      "notes": "영업시간·휴무일 출처 간 차이가 있어 방문 전 전화 확인 권장"
+    },
+    "marine_animal_museum": {
+      "id": "marine_animal_museum",
+      "name": "제주해양동물박물관",
+      "roadAddress": "제주특별자치도 서귀포시 성산읍 서성일로 689-21",
+      "lat": 33.42965,
+      "lng": 126.85561,
+      "category": "박물관",
+      "phone": "064-782-3711",
+      "hours": "목~화 09:00~18:00 (입장 마감 17:00)",
+      "closedDays": "매주 수요일 정기휴관",
+      "parking": "박물관 옆 넓은 주차장 / 공용주차장 완비",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju 등록 지점 좌표 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "dongbaknang": {
+      "id": "dongbaknang",
+      "name": "동박낭",
+      "roadAddress": "제주특별자치도 서귀포시 남원읍 태위로 275-2",
+      "lat": 33.2760352,
+      "lng": 126.6770034,
+      "category": "카페 (동백 정원)",
+      "phone": "064-764-3004",
+      "hours": "매일 08:00~17:00",
+      "closedDays": "미확인",
+      "parking": "미확인",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 건물/업소 노드(node/8442079090) 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "seogwipo_hanaro": {
+      "id": "seogwipo_hanaro",
+      "name": "서귀포농협 하나로마트",
+      "roadAddress": "제주특별자치도 서귀포시 516로 40 (본점 기준)",
+      "lat": 33.25749,
+      "lng": 126.58132,
+      "category": "마트",
+      "phone": "064-767-5101",
+      "hours": "08:30~21:00 (일부 안내 08:00~22:00, 방문 전 확인 권장)",
+      "closedDays": "미확인",
+      "parking": "전용 주차장 완비",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju 본점 좌표 기준 (시내 지점: 천지지점 서문로29번길 26)",
+      "winterSafety": false,
+      "notes": "동명 지점 주의: 대형 본점(516로 40) 기준 등록. 호텔 화인 제주 인근 소형 지점은 천지지점(서문로29번길 26)"
+    },
+    "hotel_fine_jeju": {
+      "id": "hotel_fine_jeju",
+      "name": "호텔 화인 제주",
+      "roadAddress": "제주특별자치도 서귀포시 칠십리로 87",
+      "lat": 33.2404571,
+      "lng": 126.5650223,
+      "category": "숙박 (호텔)",
+      "phone": "064-763-9540",
+      "hours": "체크인 15:00 / 체크아웃 11:00",
+      "closedDays": "연중무휴",
+      "parking": "무료 셀프 주차 가능",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 호텔 건물 노드(node/8441478471) 기준",
+      "winterSafety": false,
+      "notes": "2~4일차 공통 출발 숙소"
+    },
+    "jeongbang_falls": {
+      "id": "jeongbang_falls",
+      "name": "정방폭포",
+      "roadAddress": "제주특별자치도 서귀포시 칠십리로214번길 37 (주차장: 동홍동 278)",
+      "lat": 33.244631,
+      "lng": 126.5737604,
+      "category": "관광지 (폭포)",
+      "phone": "064-733-1530",
+      "hours": "매일 09:00~17:50 (입장 마감 17:30, 기상 악화 시 통제)",
+      "closedDays": "연중무휴 (기상 악화 시 출입 통제)",
+      "parking": "공영주차장 완비",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 정방폭포 차량 공영주차장(way/243282399) 기준",
+      "winterSafety": true,
+      "notes": "강풍·높은 파도·기상 악화 시 임시 통제 가능"
+    },
+    "jeonwonilgi": {
+      "id": "jeonwonilgi",
+      "name": "전원일기 동광점",
+      "roadAddress": "제주특별자치도 서귀포시 안덕면 신화역사로 548 (지번: 동광리 533-3)",
+      "lat": 33.3098665,
+      "lng": 126.3462165,
+      "category": "음식점 (한식/쌈밥)",
+      "phone": "064-763-5060",
+      "hours": "매일 09:30~21:00",
+      "closedDays": "미확인",
+      "parking": "넓은 자체 주차장 보유",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 업소 노드 기준 (일부 플랫폼 도로명 표기 상이, 지번 동광리 533-3 참조)",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "aerospace_museum": {
+      "id": "aerospace_museum",
+      "name": "제주항공우주박물관",
+      "roadAddress": "제주특별자치도 서귀포시 안덕면 녹차분재로 218",
+      "lat": 33.30413,
+      "lng": 126.299675,
+      "category": "박물관",
+      "phone": "064-800-2000",
+      "hours": "09:00~18:00 (입장·매표 마감 17:00)",
+      "closedDays": "매월 셋째 월요일 정기휴관 (방문 전 공식 홈페이지 확인 권장)",
+      "parking": "무료 대형 주차장 완비",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju·OSM 박물관 본관 좌표 교차검증",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "osulloc": {
+      "id": "osulloc",
+      "name": "오설록 티 뮤지엄",
+      "roadAddress": "제주특별자치도 서귀포시 안덕면 신화역사로 15",
+      "lat": 33.305894,
+      "lng": 126.28942,
+      "category": "박물관 / 카페",
+      "phone": "064-794-5312",
+      "hours": "동절기 09:00~18:00 / 하절기 09:00~19:00",
+      "closedDays": "연중무휴",
+      "parking": "무료 주차장 완비",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 건물 노드(node/8442046349) 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "songaksan": {
+      "id": "songaksan",
+      "name": "송악산둘레길",
+      "roadAddress": "제주특별자치도 서귀포시 대정읍 송악관광로 421-1 (입구·주차장 일대)",
+      "lat": 33.2077142,
+      "lng": 126.2909893,
+      "category": "자연 / 산책로",
+      "phone": "064-760-2917",
+      "hours": "상시 개방",
+      "closedDays": "연중무휴",
+      "parking": "송악산 공영주차장 이용 가능",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju 송악산둘레길 입구·송악관광로 421-1 좌표 기준",
+      "winterSafety": true,
+      "notes": "해안 강풍 및 체감온도 저하 주의"
+    },
+    "gogyul": {
+      "id": "gogyul",
+      "name": "고결 고등어 숯불 반상",
+      "roadAddress": "제주특별자치도 서귀포시 대정읍 형제해안로 322",
+      "lat": 33.2067908,
+      "lng": 126.2900578,
+      "category": "음식점 (한식/고등어반상)",
+      "phone": "미확인",
+      "hours": "09:15~16:30 (라스트오더 15:50)",
+      "closedDays": "미확인",
+      "parking": "미확인 (송악산 인근 주차 여부 현장 확인 필요)",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/2074858091",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 형제해안로 322 건물 좌표 기준 (공식 홈페이지 네이버지도 링크 확인)",
+      "winterSafety": false,
+      "notes": "공식 홈페이지(gogyeoljeju.kr)에서 송악산점 운영시간 및 네이버지도 링크 검증"
+    },
+    "chungnam_sikdang": {
+      "id": "chungnam_sikdang",
+      "name": "충남식당",
+      "roadAddress": "제주특별자치도 서귀포시 솔동산로 26 (지번: 서귀동 644-5)",
+      "lat": 33.2427,
+      "lng": 126.5635133,
+      "category": "음식점 (한식)",
+      "phone": "064-762-7013",
+      "hours": "미확인",
+      "closedDays": "미확인",
+      "parking": "건물 내 무료 주차 가능 안내 (현장 확인 권장)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 솔동산로 26 충남식당 노드 기준",
+      "winterSafety": false,
+      "notes": "동명 식당 주의: 3일차 호텔 화인 제주 출발 동선상 인접한 서귀포시 서귀동 솔동산로 26 지점 등록 (성산읍 성산등용로 94-1에도 동명 식당 존재)"
+    },
+    "christmas_museum": {
+      "id": "christmas_museum",
+      "name": "바이나흐튼 크리스마스박물관",
+      "roadAddress": "제주특별자치도 서귀포시 안덕면 평화로 654",
+      "lat": 33.308956,
+      "lng": 126.3279,
+      "category": "박물관",
+      "phone": "0507-1328-7976",
+      "hours": "매일 10:30~18:00",
+      "closedDays": "연중무휴",
+      "parking": "공용주차장 보유",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju 등록 좌표 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "troy_farm": {
+      "id": "troy_farm",
+      "name": "트로이테마농원",
+      "roadAddress": "제주특별자치도 서귀포시 안덕면 녹차분재로 56",
+      "lat": 33.2946012,
+      "lng": 126.2957381,
+      "category": "체험농원 (감귤/승마)",
+      "phone": "064-792-8625",
+      "hours": "동절기(11~2월) 09:00~17:00",
+      "closedDays": "미확인",
+      "parking": "미확인",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 안덕면 녹차분재로 도로 기준점 (세부 진입구 좌표는 내비게이션 안내 확인 권장)",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "isidore_ranch": {
+      "id": "isidore_ranch",
+      "name": "성이시돌목장",
+      "roadAddress": "제주특별자치도 제주시 한림읍 산록남로 53",
+      "lat": 33.3471459,
+      "lng": 126.3267533,
+      "category": "목장 / 관광지",
+      "phone": "미확인",
+      "hours": "상시 개방 (야외 관람 기준)",
+      "closedDays": "연중무휴",
+      "parking": "미확인 (목장 주변 주차 공간 현장 확인 권장)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 성이시돌목장(금악리) 기준 좌표",
+      "winterSafety": true,
+      "notes": "중산간 지역으로 겨울철 노면 결빙·안개 주의"
+    },
+    "highland_1100": {
+      "id": "highland_1100",
+      "name": "1100고지",
+      "roadAddress": "제주특별자치도 서귀포시 1100로 1555 (1100고지 휴게소·습지 기준)",
+      "lat": 33.3578491,
+      "lng": 126.4624245,
+      "category": "자연 / 고산습지",
+      "phone": "064-740-6000",
+      "hours": "습지 상시 개방 / 휴게소 06:00~16:30 (기상·통제에 따라 변동)",
+      "closedDays": "기상 악화·폭설 시 1100도로 전면 또는 부분 통제 가능",
+      "parking": "1100고지 휴게소 무료 주차장 (겨울철 만차·갓길 정체 빈번)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 1100로 1555 (1100고지 휴게소·습지 입구) 기준",
+      "winterSafety": true,
+      "notes": "해발 1,100m 고산 구간: 출발 전 제주경찰청 도로 통제상황 및 CCTV 필수 확인 (소형차 월동장구·체인 필요 여부 확인)"
+    },
+    "bada_pig": {
+      "id": "bada_pig",
+      "name": "바다를본돼지 서귀포올레시장점",
+      "roadAddress": "제주특별자치도 서귀포시 칠십리로 123, 2층",
+      "lat": 33.2430962,
+      "lng": 126.5676121,
+      "category": "음식점 (흑돼지)",
+      "phone": "064-900-1005",
+      "hours": "매일 12:00~22:00",
+      "closedDays": "미확인",
+      "parking": "미확인",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 칠십리로 123 건물 좌표 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "saryeoni_entrance": {
+      "id": "saryeoni_entrance",
+      "name": "한라산둘레길(사려니숲길)입구",
+      "roadAddress": "제주특별자치도 서귀포시 표선면 남조로 1487-73 (붉은오름 입구 주차장 기준)",
+      "lat": 33.4014296,
+      "lng": 126.6756716,
+      "category": "자연 / 숲길",
+      "phone": "064-900-8800",
+      "hours": "09:00~17:00 (17:00 이전 퇴장)",
+      "closedDays": "연중무휴 (폭설·호우 등 기상 악화 시 부분/전면 통제 가능)",
+      "parking": "비자림로 입구는 별도 주차장 없음 → 남조로 붉은오름 입구 무료 주차장 이용 권장",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "공공데이터포털·한국산림복지진흥원 붉은오름 입구 주차장 기준 (비자림로 입구: 33.4230080, 126.6259316)",
+      "winterSafety": true,
+      "notes": "복수 입구 주의: 차량 이동 시 주차 가능한 남조로 붉은오름 입구 기준 좌표 등록. 겨울철 적설·결빙 시 출입 통제 여부 사전 확인 필수"
+    },
+    "stone_park": {
+      "id": "stone_park",
+      "name": "제주돌문화공원",
+      "roadAddress": "제주특별자치도 제주시 조천읍 남조로 2023",
+      "lat": 33.4495978,
+      "lng": 126.6587886,
+      "category": "박물관 / 생태공원",
+      "phone": "064-710-7732",
+      "hours": "화~일 09:00~18:00 (매표 마감 17:00)",
+      "closedDays": "매주 월요일 (공휴일이면 익일 휴원), 1월 1일, 설날·추석 당일",
+      "parking": "공원 전용 주차장 완비",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 제주돌문화공원 기준 좌표",
+      "winterSafety": true,
+      "notes": "남조로 중산간 구간으로 겨울철 도로 결빙·안개 확인 권장"
+    },
+    "jeju_airport": {
+      "id": "jeju_airport",
+      "name": "제주국제공항",
+      "roadAddress": "제주특별자치도 제주시 공항로 2",
+      "lat": 33.5063344,
+      "lng": 126.4952613,
+      "category": "공항 / 교통",
+      "phone": "1661-2626",
+      "hours": "항공 운항시간 기준 운영",
+      "closedDays": "연중무휴",
+      "parking": "P1 여객주차장·P2 장기주차장 유료 운영 (주차문의 064-797-2701)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju·OSM 제주국제공항 여객터미널 진입 기준 좌표",
+      "winterSafety": false,
+      "notes": "렌터카 반납 시 셔틀 이동 시간 여유 확보 권장"
+    }
+  }
+};
+
+  const STORAGE_KEY_STATE = 'jeju_gps_trip_state_v1';
+  const STORAGE_KEY_ROUTES = 'jeju_gps_trip_routes_v1';
+  const STORAGE_KEY_THEME = 'jeju_gps_trip_theme_v1';
+  const GPS_STALE_MS = 120 * 1000; // 2 minutes
+  const ROUTE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+  const state = {
+    originalData: null,
+    data: null,
+    activeDay: 1, // 1, 2, 3, 4, or 'all'
+    selectedStopId: null,
+    visited: {},   // { stopId: { done: true, time: ISOString } }
+    skipped: {},   // { stopId: true }
+    expandedDetails: {},
+    sheetMode: 'normal', // 'collapsed' | 'normal' | 'expanded'
+    mapFullscreen: false,
+    autoFollow: false,
+    gps: {
+      status: 'searching', // 'searching' | 'ok' | 'stale' | 'denied' | 'error' | 'unsupported'
+      lat: null,
+      lng: null,
+      accuracy: null,
+      timestamp: null,
+      errorMsg: ''
+    },
+    watchId: null,
+    routeCache: {},
+    dayRouteStats: {} // { dayNum: { mode: 'road'|'straight', distanceM, durationS } }
+  };
+
+  let map = null;
+  let markersLayer = null;
+  let routeLayer = null;
+  let userMarker = null;
+  let userAccuracyCircle = null;
+  let toastTimer = null;
+
+  // ---------- Utility & Validation ----------
+  function isValidCoord(lat, lng) {
+    return typeof lat === 'number' && typeof lng === 'number' &&
+      Number.isFinite(lat) && Number.isFinite(lng) &&
+      lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+  }
+
+  function isWithinKoreaNaverBounds(lat, lng) {
+    return isValidCoord(lat, lng) && lat >= 31.43 && lat <= 44.35 && lng >= 122.37 && lng <= 132.00;
+  }
+
+  function haversineMeters(lat1, lng1, lat2, lng2) {
+    if (!isValidCoord(lat1, lng1) || !isValidCoord(lat2, lng2)) return null;
+    const R = 6371000;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    const dist = 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return Number.isFinite(dist) ? dist : null;
+  }
+
+  function formatDistance(meters) {
+    if (typeof meters !== 'number' || !Number.isFinite(meters) || meters < 0) return '계산 불가';
+    if (meters < 1000) return Math.round(meters) + 'm';
+    return (meters / 1000).toFixed(1) + 'km';
+  }
+
+  function formatDuration(seconds) {
+    if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return '계산 불가';
+    const mins = Math.round(seconds / 60);
+    if (mins < 60) return mins + '분';
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m > 0 ? `${h}시간 ${m}분` : `${h}시간`;
+  }
+
+  function formatTime(isoOrMs) {
+    if (!isoOrMs) return '-';
+    const d = new Date(isoOrMs);
+    if (Number.isNaN(d.getTime())) return '-';
+    return d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  }
+
+  function formatShortTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  // ---------- Persistence (localStorage) ----------
+  function saveAppState() {
+    try {
+      const payload = {
+        days: state.data.days,
+        places: state.data.places,
+        visited: state.visited,
+        skipped: state.skipped,
+        activeDay: state.activeDay
+      };
+      localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(payload));
+    } catch (e) {
+      // Ignore storage quota errors gracefully
+    }
+  }
+
+  function loadAppState(baseData) {
+    state.originalData = JSON.parse(JSON.stringify(baseData));
+    state.data = JSON.parse(JSON.stringify(baseData));
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_STATE);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.days) && parsed.days.length === 4 && parsed.places) {
+          state.data.days = parsed.days;
+          state.data.places = parsed.places;
+        }
+        if (parsed.visited && typeof parsed.visited === 'object') state.visited = parsed.visited;
+        if (parsed.skipped && typeof parsed.skipped === 'object') state.skipped = parsed.skipped;
+        if (parsed.activeDay === 'all' || [1, 2, 3, 4].includes(parsed.activeDay)) {
+          state.activeDay = parsed.activeDay;
+        }
+      }
+      const routeRaw = localStorage.getItem(STORAGE_KEY_ROUTES);
+      if (routeRaw) {
+        state.routeCache = JSON.parse(routeRaw) || {};
+      }
+    } catch (e) {
+      state.data = JSON.parse(JSON.stringify(baseData));
+    }
+  }
+
+  function saveRouteCache() {
+    try {
+      localStorage.setItem(STORAGE_KEY_ROUTES, JSON.stringify(state.routeCache));
+    } catch (e) {}
+  }
+
+  // ---------- Naver Map URL Scheme & Fallbacks ----------
+  function wgs84ToWebMercator(lat, lng) {
+    const x = lng * 20037508.34 / 180;
+    let y = Math.log(Math.tan((90 + lat) * Math.PI / 360)) / (Math.PI / 180);
+    y = y * 20037508.34 / 180;
+    return { x: x.toFixed(6), y: y.toFixed(6) };
+  }
+
+  function getAppNameParam() {
+    if (window.location && /^https?:/.test(window.location.href)) {
+      return encodeURIComponent(window.location.origin + window.location.pathname);
+    }
+    return encodeURIComponent('https://jeju-gps-trip.local');
+  }
+
+  function buildNaverSchemeUrl(destPlace, includeStart) {
+    if (!destPlace || !isWithinKoreaNaverBounds(destPlace.lat, destPlace.lng)) {
+      return null;
+    }
+    const params = [];
+    if (includeStart && isGpsFreshAndValid() && isWithinKoreaNaverBounds(state.gps.lat, state.gps.lng)) {
+      params.push(`slat=${encodeURIComponent(state.gps.lat.toFixed(6))}`);
+      params.push(`slng=${encodeURIComponent(state.gps.lng.toFixed(6))}`);
+      params.push(`sname=${encodeURIComponent('현재위치')}`);
+    }
+    params.push(`dlat=${encodeURIComponent(Number(destPlace.lat).toFixed(6))}`);
+    params.push(`dlng=${encodeURIComponent(Number(destPlace.lng).toFixed(6))}`);
+    params.push(`dname=${encodeURIComponent(destPlace.name)}`);
+    params.push(`appname=${getAppNameParam()}`);
+    return `nmap://route/car?${params.join('&')}`;
+  }
+
+  function buildAndroidIntentUrl(schemeUrl) {
+    const withoutScheme = schemeUrl.replace(/^nmap:\/\//, '');
+    return `intent://${withoutScheme}#Intent;scheme=nmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.nmap;end`;
+  }
+
+  function buildNaverWebDirectionsUrl(destPlace, includeStart) {
+    const dMerc = wgs84ToWebMercator(destPlace.lat, destPlace.lng);
+    const dPart = `${dMerc.x},${dMerc.y},${encodeURIComponent(destPlace.name)},,ADDRESS_POI`;
+    if (includeStart && isGpsFreshAndValid() && isWithinKoreaNaverBounds(state.gps.lat, state.gps.lng)) {
+      const sMerc = wgs84ToWebMercator(state.gps.lat, state.gps.lng);
+      const sPart = `${sMerc.x},${sMerc.y},${encodeURIComponent('현재위치')},,ADDRESS_POI`;
+      return `https://map.naver.com/p/directions/${sPart}/${dPart}/-/car`;
+    }
+    return `https://map.naver.com/p/directions/-/${dPart}/-/car`;
+  }
+
+  function detectPlatform() {
+    const ua = navigator.userAgent || '';
+    if (/android/i.test(ua)) return 'android';
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+    return 'desktop';
+  }
+
+  function isGpsFreshAndValid() {
+    if (!isValidCoord(state.gps.lat, state.gps.lng) || !state.gps.timestamp) return false;
+    return (Date.now() - state.gps.timestamp) <= GPS_STALE_MS;
+  }
+
+  function executeNaverAppLaunch(destPlace, includeStart) {
+    const schemeUrl = buildNaverSchemeUrl(destPlace, includeStart);
+    if (!schemeUrl) {
+      showToast('목적지 좌표가 유효하지 않아 길찾기를 실행할 수 없습니다.');
+      return;
+    }
+    const webUrl = buildNaverWebDirectionsUrl(destPlace, includeStart);
+    const platform = detectPlatform();
+
+    if (platform === 'desktop') {
+      // On desktop browsers, open web directions directly & show mobile scheme info
+      window.open(webUrl, '_blank', 'noopener,noreferrer');
+      showToast('PC 환경에서는 네이버지도 웹 길찾기를 엽니다.');
+      return;
+    }
+
+    let appOpened = false;
+    const onHide = () => { appOpened = true; };
+    document.addEventListener('visibilitychange', onHide, { once: true });
+    window.addEventListener('pagehide', onHide, { once: true });
+
+    // Direct user gesture launch
+    if (platform === 'android') {
+      window.location.href = buildAndroidIntentUrl(schemeUrl);
+    } else {
+      window.location.href = schemeUrl;
+    }
+
+    // Fallback guidance if app did not open (never force redirect after user returns)
+    setTimeout(() => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onHide);
+      if (!appOpened && document.visibilityState === 'visible') {
+        showNavFallbackModal(destPlace, includeStart, schemeUrl, webUrl, platform);
+      }
+    }, 1800);
+  }
+
+  function showNavFallbackModal(destPlace, includeStart, schemeUrl, webUrl, platform) {
+    const storeUrl = platform === 'ios'
+      ? 'https://apps.apple.com/kr/app/id311867728'
+      : 'https://play.google.com/store/apps/details?id=com.nhn.android.nmap';
+    const storeLabel = platform === 'ios' ? 'App Store에서 네이버지도 설치' : 'Google Play에서 네이버지도 설치';
+
+    document.getElementById('navModalTitle').textContent = '네이버지도 연결 안내';
+    document.getElementById('navModalBody').innerHTML = `
+      <p><strong>${escapeHtml(destPlace.name)}</strong> 길찾기 앱 실행이 완료되지 않았거나 네이버지도 앱이 설치되어 있지 않습니다.</p>
+      <p>아래 버튼으로 웹 길찾기를 열거나 앱을 설치할 수 있습니다.</p>
+    `;
+    document.getElementById('navModalActions').innerHTML = `
+      <a class="btn-naver" style="display:inline-flex;align-items:center;justify-content:center;width:100%;text-decoration:none;" href="${webUrl}" target="_blank" rel="noopener noreferrer">네이버지도 웹 길찾기 열기</a>
+      <a class="btn-secondary" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;text-decoration:none;" href="${storeUrl}" target="_blank" rel="noopener noreferrer">${storeLabel}</a>
+      <button type="button" class="btn-secondary" id="retrySchemeBtn">네이버지도 앱 다시 열기</button>
+    `;
+    document.getElementById('retrySchemeBtn').onclick = () => {
+      closeModal('navModal');
+      window.location.href = platform === 'android' ? buildAndroidIntentUrl(schemeUrl) : schemeUrl;
+    };
+    openModal('navModal');
+  }
+
+  function launchNaverNavigation(destPlace) {
+    if (!destPlace || !isWithinKoreaNaverBounds(destPlace.lat, destPlace.lng)) {
+      showToast('유효한 목적지 좌표가 없어 길찾기를 실행할 수 없습니다.');
+      return;
+    }
+    if (!navigator.onLine) {
+      showToast('오프라인 상태입니다. 인터넷 연결 후 네이버지도 길찾기를 이용해 주세요.');
+      return;
+    }
+
+    // Check GPS freshness — NEVER transmit stale or invalid start coordinates
+    const hasFreshGps = isGpsFreshAndValid() && isWithinKoreaNaverBounds(state.gps.lat, state.gps.lng);
+    if (hasFreshGps) {
+      executeNaverAppLaunch(destPlace, true);
+      return;
+    }
+
+    // GPS missing, stale, denied, or outside Korea bounds: let user choose safely
+    const reason = state.gps.status === 'denied'
+      ? '위치 권한이 거부되어 현재 GPS 좌표를 가져올 수 없습니다.'
+      : (state.gps.timestamp && !isGpsFreshAndValid())
+        ? `마지막 GPS 수신(${formatTime(state.gps.timestamp)})이 2분 이상 경과하여 오래된 좌표 전송을 차단했습니다.`
+        : '현재 GPS 위치가 아직 수신되지 않았습니다.';
+
+    const webUrl = buildNaverWebDirectionsUrl(destPlace, false);
+    document.getElementById('navModalTitle').textContent = `${destPlace.name} 길찾기`;
+    document.getElementById('navModalBody').innerHTML = `
+      <p>${escapeHtml(reason)}</p>
+      <p>잘못된 출발 좌표 전송을 방지하기 위해, 네이버지도 앱 자체 현재위치 출발로 열거나 GPS를 다시 수신해 주세요.</p>
+    `;
+    document.getElementById('navModalActions').innerHTML = `
+      <button type="button" class="btn-naver" id="navAppAutoStartBtn">네이버지도 앱 실행 (앱 내 현재위치 출발)</button>
+      <button type="button" class="btn-primary" id="navRetryGpsBtn">GPS 다시 수신하기</button>
+      <a class="btn-secondary" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;text-decoration:none;" href="${webUrl}" target="_blank" rel="noopener noreferrer">네이버지도 웹 길찾기 열기</a>
+    `;
+    document.getElementById('navAppAutoStartBtn').onclick = () => {
+      closeModal('navModal');
+      executeNaverAppLaunch(destPlace, false);
+    };
+    document.getElementById('navRetryGpsBtn').onclick = () => {
+      closeModal('navModal');
+      startGpsWatch(true);
+    };
+    openModal('navModal');
+  }
+
+  // ---------- Real-time GPS (watchPosition) ----------
+  function updateGpsUi() {
+    const btn = document.getElementById('gpsStatusBtn');
+    const txt = document.getElementById('gpsStatusText');
+    btn.className = 'gps-pill';
+
+    if (state.gps.status === 'ok' && !isGpsFreshAndValid()) {
+      state.gps.status = 'stale';
+    }
+
+    switch (state.gps.status) {
+      case 'ok':
+        btn.classList.add('ok');
+        txt.textContent = `GPS ±${Math.round(state.gps.accuracy || 0)}m`;
+        break;
+      case 'stale':
+        btn.classList.add('stale');
+        txt.textContent = 'GPS 오래됨';
+        break;
+      case 'denied':
+        btn.classList.add('err');
+        txt.textContent = '위치 권한 거부';
+        break;
+      case 'error':
+      case 'unsupported':
+        btn.classList.add('err');
+        txt.textContent = 'GPS 미수신';
+        break;
+      default:
+        btn.classList.add('searching');
+        txt.textContent = 'GPS 수신중';
+    }
+    renderUserLocationOnMap();
+  }
+
+  function renderUserLocationOnMap() {
+    if (!map || !isValidCoord(state.gps.lat, state.gps.lng)) return;
+    const latlng = [state.gps.lat, state.gps.lng];
+    const acc = Math.max(5, Number(state.gps.accuracy) || 20);
+
+    if (!userMarker) {
+      const icon = L.divIcon({
+        className: '',
+        html: '<div class="gps-user-dot"></div>',
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+      });
+      userMarker = L.marker(latlng, { icon, zIndexOffset: 1000 }).addTo(map);
+      userMarker.bindPopup('현재 내 위치');
+    } else {
+      userMarker.setLatLng(latlng);
+    }
+
+    if (!userAccuracyCircle) {
+      userAccuracyCircle = L.circle(latlng, {
+        radius: acc,
+        color: '#2563eb',
+        weight: 1.5,
+        fillColor: '#3b82f6',
+        fillOpacity: 0.14
+      }).addTo(map);
+    } else {
+      userAccuracyCircle.setLatLng(latlng);
+      userAccuracyCircle.setRadius(acc);
+    }
+
+    if (state.autoFollow) {
+      map.panTo(latlng, { animate: true });
+    }
+  }
+
+  function handleGpsSuccess(pos) {
+    const lat = pos && pos.coords ? pos.coords.latitude : NaN;
+    const lng = pos && pos.coords ? pos.coords.longitude : NaN;
+    const acc = pos && pos.coords ? pos.coords.accuracy : null;
+    if (!isValidCoord(lat, lng)) {
+      state.gps.status = 'error';
+      state.gps.errorMsg = '유효하지 않은 좌표 값이 수신되었습니다.';
+      updateGpsUi();
+      return;
+    }
+    state.gps.lat = lat;
+    state.gps.lng = lng;
+    state.gps.accuracy = Number.isFinite(acc) ? acc : null;
+    state.gps.timestamp = Date.now();
+    state.gps.status = 'ok';
+    state.gps.errorMsg = '';
+    updateGpsUi();
+    renderNextBar();
+    renderStopList();
+  }
+
+  function handleGpsError(err) {
+    if (err && err.code === 1) {
+      state.gps.status = 'denied';
+      state.gps.errorMsg = '브라우저 위치 권한이 거부되었습니다. 브라우저 설정에서 위치 권한을 허용해 주세요.';
+    } else if (err && err.code === 2) {
+      state.gps.status = 'error';
+      state.gps.errorMsg = '현재 GPS 신호를 수신할 수 없습니다. 실외로 이동하거나 위치 서비스를 켜 주세요.';
+    } else if (err && err.code === 3) {
+      state.gps.status = state.gps.timestamp ? 'stale' : 'error';
+      state.gps.errorMsg = 'GPS 수신 시간이 초과되었습니다. 다시 시도해 주세요.';
+    } else {
+      state.gps.status = 'error';
+      state.gps.errorMsg = '위치 정보를 가져오지 못했습니다.';
+    }
+    updateGpsUi();
+  }
+
+  function stopGpsWatch() {
+    if (state.watchId !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(state.watchId);
+      state.watchId = null;
+    }
+  }
+
+  function startGpsWatch(notify) {
+    if (!navigator.geolocation) {
+      state.gps.status = 'unsupported';
+      state.gps.errorMsg = '이 브라우저는 위치 정보(Geolocation API)를 지원하지 않습니다.';
+      updateGpsUi();
+      return;
+    }
+    stopGpsWatch();
+    state.gps.status = state.gps.timestamp && isGpsFreshAndValid() ? 'ok' : 'searching';
+    updateGpsUi();
+    if (notify) showToast('GPS 위치를 다시 수신하는 중입니다...');
+
+    state.watchId = navigator.geolocation.watchPosition(handleGpsSuccess, handleGpsError, {
+      enableHighAccuracy: true,
+      timeout: 12000,
+      maximumAge: 10000
+    });
+  }
+
+  // Minimize background battery drain & refresh on return
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      stopGpsWatch();
+    } else {
+      startGpsWatch(false);
+    }
+  });
+
+  // Periodically flag stale GPS (> 120s)
+  setInterval(() => {
+    if (state.gps.status === 'ok' && !isGpsFreshAndValid()) {
+      state.gps.status = 'stale';
+      updateGpsUi();
+    }
+  }, 15000);
+
+  // ---------- Routing (OSRM Free Public Server + 7-day Cache + Dashed Straight Fallback) ----------
+  function getRouteCacheKey(stops) {
+    return stops.map((s) => {
+      const p = state.data.places[s.placeId];
+      return p ? `${Number(p.lat).toFixed(4)},${Number(p.lng).toFixed(4)}` : '';
+    }).filter(Boolean).join('|');
+  }
+
+  function computeStraightFallback(stops) {
+    const coords = [];
+    let totalM = 0;
+    for (let i = 0; i < stops.length; i++) {
+      const p = state.data.places[stops[i].placeId];
+      if (!p || !isValidCoord(p.lat, p.lng)) continue;
+      coords.push([p.lat, p.lng]);
+      if (coords.length >= 2) {
+        const prev = coords[coords.length - 2];
+        const d = haversineMeters(prev[0], prev[1], p.lat, p.lng);
+        if (d !== null) totalM += d;
+      }
+    }
+    return { mode: 'straight', latlngs: coords, distanceM: totalM, durationS: null };
+  }
+
+  async function fetchDayRoute(dayObj) {
+    const validStops = dayObj.stops.filter((s) => {
+      const p = state.data.places[s.placeId];
+      return p && isValidCoord(p.lat, p.lng);
+    });
+    if (validStops.length < 2) {
+      return { mode: 'straight', latlngs: validStops.map((s) => [state.data.places[s.placeId].lat, state.data.places[s.placeId].lng]), distanceM: 0, durationS: null };
+    }
+
+    const key = getRouteCacheKey(validStops);
+    const cached = state.routeCache[key];
+    if (cached && cached.savedAt && (Date.now() - cached.savedAt) < ROUTE_CACHE_TTL_MS && Array.isArray(cached.latlngs)) {
+      return cached;
+    }
+
+    if (!navigator.onLine) {
+      return computeStraightFallback(validStops);
+    }
+
+    const coordStr = validStops.map((s) => {
+      const p = state.data.places[s.placeId];
+      return `${p.lng},${p.lat}`;
+    }).join(';');
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(
+        `https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=simplified&geometries=geojson`,
+        { signal: controller.signal }
+      );
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('OSRM HTTP ' + res.status);
+      const json = await res.json();
+      if (!json.routes || !json.routes[0] || !json.routes[0].geometry) {
+        throw new Error('OSRM empty route');
+      }
+      const route = json.routes[0];
+      const latlngs = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+      const result = {
+        mode: 'road',
+        latlngs,
+        distanceM: Number(route.distance) || 0,
+        durationS: Number(route.duration) || 0,
+        savedAt: Date.now()
+      };
+      state.routeCache[key] = result;
+      saveRouteCache();
+      return result;
+    } catch (e) {
+      return computeStraightFallback(validStops);
+    }
+  }
+
+  // ---------- Map Initialization & Rendering ----------
+  function initMap() {
+    map = L.map('map', {
+      center: [33.3617, 126.5292],
+      zoom: 10,
+      zoomControl: false
+    });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    routeLayer = L.layerGroup().addTo(map);
+    markersLayer = L.layerGroup().addTo(map);
+
+    map.on('dragstart', () => {
+      if (state.autoFollow) {
+        state.autoFollow = false;
+        document.getElementById('followBtn').classList.remove('active');
+        showToast('지도 수동 이동으로 자동 추적이 해제되었습니다.');
+      }
+    });
+  }
+
+  function getActiveDays() {
+    if (state.activeDay === 'all') return state.data.days;
+    const found = state.data.days.find((d) => d.day === state.activeDay);
+    return found ? [found] : [state.data.days[0]];
+  }
+
+  function getNextUnvisitedStop() {
+    const days = getActiveDays();
+    for (const d of days) {
+      for (let i = 0; i < d.stops.length; i++) {
+        const s = d.stops[i];
+        if (!state.visited[s.stopId]?.done && !state.skipped[s.stopId]) {
+          return { dayObj: d, stop: s, index: i, place: state.data.places[s.placeId] };
+        }
+      }
+    }
+    return null;
+  }
+
+  async function renderMapView(shouldFitBounds) {
+    if (!map) return;
+    markersLayer.clearLayers();
+    routeLayer.clearLayers();
+
+    const days = getActiveDays();
+    const nextTarget = getNextUnvisitedStop();
+    const allLatLngs = [];
+    let anyRoad = false;
+    let anyStraight = false;
+
+    for (const d of days) {
+      d.stops.forEach((stop, idx) => {
+        const place = state.data.places[stop.placeId];
+        if (!place || !isValidCoord(place.lat, place.lng)) return;
+        allLatLngs.push([place.lat, place.lng]);
+
+        const isDone = !!state.visited[stop.stopId]?.done;
+        const isSkip = !!state.skipped[stop.stopId];
+        const isNext = nextTarget && nextTarget.stop.stopId === stop.stopId;
+        const label = state.activeDay === 'all' ? `${d.day}-${idx + 1}` : `${idx + 1}`;
+        const classes = ['custom-marker'];
+        if (isDone) classes.push('visited');
+        else if (isSkip) classes.push('skipped');
+        if (isNext) classes.push('next-dest');
+
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="${classes.join(' ')}" style="background:${d.color}">${isDone ? '✓' : label}</div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 15]
+        });
+
+        const marker = L.marker([place.lat, place.lng], { icon }).addTo(markersLayer);
+        const popupHtml = `
+          <div style="min-width:190px;font-family:inherit;">
+            <div style="font-weight:800;font-size:14px;margin-bottom:3px;">${d.day}일차 #${idx + 1} ${escapeHtml(place.name)}</div>
+            <div style="font-size:12px;color:#475569;margin-bottom:6px;">${escapeHtml(place.roadAddress)}</div>
+            <div style="font-size:11px;color:#64748b;margin-bottom:8px;">주차: ${escapeHtml(place.parking)}</div>
+            <button type="button" onclick="window.__jejuAppNav('${escapeHtml(stop.stopId)}')" style="width:100%;height:38px;min-height:38px;background:#03c75a;color:#fff;font-weight:800;border-radius:8px;border:none;cursor:pointer;">네이버지도 자동차 길찾기</button>
+          </div>
+        `;
+        marker.bindPopup(popupHtml);
+        marker.on('click', () => {
+          state.selectedStopId = stop.stopId;
+          state.expandedDetails[stop.stopId] = true;
+          renderStopList();
+          const card = document.querySelector(`[data-stop-card="${stop.stopId}"]`);
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+
+      const routeResult = await fetchDayRoute(d);
+      state.dayRouteStats[d.day] = routeResult;
+      if (routeResult.latlngs && routeResult.latlngs.length >= 2) {
+        if (routeResult.mode === 'road') {
+          anyRoad = true;
+          L.polyline(routeResult.latlngs, {
+            color: d.color,
+            weight: 4.5,
+            opacity: 0.85
+          }).addTo(routeLayer);
+        } else {
+          anyStraight = true;
+          L.polyline(routeResult.latlngs, {
+            color: d.color,
+            weight: 3.5,
+            opacity: 0.78,
+            dashArray: '8, 8'
+          }).addTo(routeLayer);
+        }
+      }
+    }
+
+    const badge = document.getElementById('routeModeBadge');
+    if (anyRoad && !anyStraight) {
+      badge.textContent = '실제 도로 경로 (OSRM · 실시간 교통정보 미반영)';
+    } else if (anyRoad && anyStraight) {
+      badge.textContent = '일부 도로 경로 + 일부 직선 연결선(점선)';
+    } else {
+      badge.textContent = '점선: 직선 연결선 (실제 도로 경로 아님)';
+    }
+
+    renderDayStatsMeta();
+
+    if (shouldFitBounds && allLatLngs.length > 0) {
+      map.fitBounds(L.latLngBounds(allLatLngs), { padding: [36, 36], maxZoom: 14 });
+    }
+  }
+
+  // ---------- UI Rendering ----------
+  function renderDayTabs() {
+    document.querySelectorAll('#dayTabs .day-tab').forEach((btn) => {
+      const val = btn.dataset.day === 'all' ? 'all' : Number(btn.dataset.day);
+      btn.classList.toggle('active', val === state.activeDay);
+    });
+  }
+
+  function renderProgress() {
+    let totalStops = 0;
+    let totalDone = 0;
+    state.data.days.forEach((d) => {
+      d.stops.forEach((s) => {
+        totalStops++;
+        if (state.visited[s.stopId]?.done) totalDone++;
+      });
+    });
+
+    const activeDays = getActiveDays();
+    let dayStops = 0;
+    let dayDone = 0;
+    activeDays.forEach((d) => {
+      d.stops.forEach((s) => {
+        dayStops++;
+        if (state.visited[s.stopId]?.done) dayDone++;
+      });
+    });
+
+    const pctTotal = totalStops ? Math.round((totalDone / totalStops) * 100) : 0;
+    const pctDay = dayStops ? Math.round((dayDone / dayStops) * 100) : 0;
+    const dayLabel = state.activeDay === 'all' ? '전체 일정' : `${state.activeDay}일차`;
+
+    document.getElementById('dayProgressText').textContent = `${dayLabel} ${dayDone}/${dayStops} 완료`;
+    document.getElementById('totalProgressText').textContent = `전체 ${totalDone}/${totalStops} (${pctTotal}%)`;
+    document.getElementById('progressFill').style.width = `${pctDay}%`;
+  }
+
+  function renderDayStatsMeta() {
+    const el = document.getElementById('dayStatsMeta');
+    const days = getActiveDays();
+    let roadDist = 0, roadDur = 0, straightDist = 0, hasRoad = false, hasStraight = false;
+    days.forEach((d) => {
+      const st = state.dayRouteStats[d.day];
+      if (!st) return;
+      if (st.mode === 'road') {
+        hasRoad = true;
+        roadDist += st.distanceM || 0;
+        roadDur += st.durationS || 0;
+      } else {
+        hasStraight = true;
+        straightDist += st.distanceM || 0;
+      }
+    });
+
+    const chips = [];
+    if (hasRoad && !hasStraight) {
+      chips.push(`<span class="stat-chip">도로 이동거리 ${formatDistance(roadDist)}</span>`);
+      chips.push(`<span class="stat-chip">예상 운전시간 ${formatDuration(roadDur)} (실시간 교통정보 미반영)</span>`);
+    } else if (hasStraight && !hasRoad) {
+      chips.push(`<span class="stat-chip">직선거리 합계 ${formatDistance(straightDist)} (실제 도로 경로 아님)</span>`);
+    } else if (hasRoad && hasStraight) {
+      chips.push(`<span class="stat-chip">도로 ${formatDistance(roadDist)} + 직선 ${formatDistance(straightDist)}</span>`);
+    }
+    el.innerHTML = chips.join('');
+  }
+
+  function renderNextBar() {
+    const next = getNextUnvisitedStop();
+    const nameEl = document.getElementById('nextDestName');
+    const metaEl = document.getElementById('nextDestMeta');
+    const navBtn = document.getElementById('nextNavBtn');
+
+    if (!next || !next.place) {
+      nameEl.textContent = '선택 일차의 모든 방문을 완료했습니다';
+      metaEl.textContent = '다른 일차를 선택하거나 방문 기록을 확인하세요.';
+      navBtn.disabled = true;
+      navBtn.style.opacity = '0.5';
+      navBtn.onclick = null;
+      return;
+    }
+
+    navBtn.disabled = false;
+    navBtn.style.opacity = '1';
+    nameEl.textContent = `${next.dayObj.day}일차 #${next.index + 1} ${next.place.name}`;
+
+    if (isValidCoord(state.gps.lat, state.gps.lng)) {
+      const dist = haversineMeters(state.gps.lat, state.gps.lng, next.place.lat, next.place.lng);
+      metaEl.textContent = `현재 위치에서 직선거리 ${formatDistance(dist)} · ${next.place.category}`;
+    } else {
+      metaEl.textContent = `${next.place.category} · ${next.place.roadAddress}`;
+    }
+
+    navBtn.onclick = () => launchNaverNavigation(next.place);
+  }
+
+  function renderStopList() {
+    const listEl = document.getElementById('stopList');
+    const days = getActiveDays();
+    const nextTarget = getNextUnvisitedStop();
+    const htmlParts = [];
+
+    days.forEach((d) => {
+      if (state.activeDay === 'all') {
+        htmlParts.push(`<div style="font-size:12px;font-weight:800;color:${d.color};padding:6px 4px 2px;">${d.title} · ${escapeHtml(d.subtitle)}</div>`);
+      }
+
+      d.stops.forEach((stop, idx) => {
+        const place = state.data.places[stop.placeId];
+        if (!place) return;
+        const visitInfo = state.visited[stop.stopId];
+        const isDone = !!visitInfo?.done;
+        const isSkip = !!state.skipped[stop.stopId];
+        const isNext = nextTarget && nextTarget.stop.stopId === stop.stopId;
+        const isSelected = state.selectedStopId === stop.stopId;
+        const isOpen = !!state.expandedDetails[stop.stopId];
+
+        let distLabel = '';
+        if (isValidCoord(state.gps.lat, state.gps.lng) && isValidCoord(place.lat, place.lng)) {
+          const dist = haversineMeters(state.gps.lat, state.gps.lng, place.lat, place.lng);
+          distLabel = ` · 직선거리 ${formatDistance(dist)}`;
+        }
+
+        const cardClasses = ['stop-card'];
+        if (isDone) cardClasses.push('visited');
+        if (isSkip) cardClasses.push('skipped');
+        if (isSelected) cardClasses.push('selected');
+
+        const naverLinkHtml = place.naverMapUrl && place.naverMapUrl.startsWith('http')
+          ? `<a href="${escapeHtml(place.naverMapUrl)}" target="_blank" rel="noopener noreferrer">네이버지도 장소 보기</a>`
+          : `미확인 (<a href="https://map.naver.com/p/search/${encodeURIComponent(place.name + ' 제주')}" target="_blank" rel="noopener noreferrer">네이버지도 검색</a>)`;
+
+        const phoneHtml = place.phone && place.phone !== '미확인'
+          ? `<a href="tel:${escapeHtml(place.phone.replace(/[^0-9+]/g, ''))}">${escapeHtml(place.phone)}</a>`
+          : '미확인';
+
+        const winterHtml = place.winterSafety ? `
+          <div class="winter-box">
+            <strong>❄️ 겨울철 방문 주의 장소</strong><br />
+            출발 전 통제·결빙·임시휴무 여부를 공식 페이지에서 확인하세요:
+            <a href="https://www.jjpolice.go.kr/jjpolice/notice/traffic.htm" target="_blank" rel="noopener noreferrer">도로 통제상황</a> ·
+            <a href="https://www.jejuits.go.kr/" target="_blank" rel="noopener noreferrer">실시간 CCTV</a> ·
+            <a href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener noreferrer">기상특보</a>
+          </div>
+        ` : '';
+
+        htmlParts.push(`
+          <article class="${cardClasses.join(' ')}" data-stop-card="${escapeHtml(stop.stopId)}">
+            <div class="stop-top">
+              <button type="button" class="check-btn" data-action="toggle-visit" data-stop="${escapeHtml(stop.stopId)}" aria-label="${escapeHtml(place.name)} 방문 완료 토글">${isDone ? '✓' : ''}</button>
+              <div class="stop-main" data-action="focus-stop" data-stop="${escapeHtml(stop.stopId)}">
+                <div class="stop-title-row">
+                  <span class="seq-badge" style="background:${d.color}">${idx + 1}</span>
+                  <span class="stop-name">${escapeHtml(place.name)}</span>
+                  ${isNext ? '<span class="tag next">다음</span>' : ''}
+                  ${isDone ? `<span class="tag done">${formatShortTime(visitInfo.time)} 완료</span>` : ''}
+                  ${isSkip ? '<span class="tag skip">건너뜀</span>' : ''}
+                  ${place.winterSafety ? '<span class="tag winter">❄️ 겨울주의</span>' : ''}
+                </div>
+                <div class="stop-sub">${escapeHtml(place.category)}${escapeHtml(distLabel)}</div>
+                <div class="stop-sub">${escapeHtml(place.roadAddress)}</div>
+              </div>
+            </div>
+
+            <div class="stop-actions">
+              <button type="button" class="btn-naver" data-action="nav" data-stop="${escapeHtml(stop.stopId)}">네이버 길찾기</button>
+              <button type="button" class="mini-btn" data-action="details" data-stop="${escapeHtml(stop.stopId)}">${isOpen ? '정보 접기' : '상세정보'}</button>
+              <button type="button" class="mini-btn" data-action="skip" data-stop="${escapeHtml(stop.stopId)}">${isSkip ? '건너뛰기 해제' : '건너뛰기'}</button>
+              <button type="button" class="mini-btn" data-action="move-up" data-day="${d.day}" data-idx="${idx}" aria-label="위로 이동" ${idx === 0 ? 'disabled style="opacity:0.4"' : ''}>▲</button>
+              <button type="button" class="mini-btn" data-action="move-down" data-day="${d.day}" data-idx="${idx}" aria-label="아래로 이동" ${idx === d.stops.length - 1 ? 'disabled style="opacity:0.4"' : ''}>▼</button>
+              <button type="button" class="mini-btn" data-action="delete" data-day="${d.day}" data-stop="${escapeHtml(stop.stopId)}" aria-label="삭제">삭제</button>
+            </div>
+
+            <div class="stop-details ${isOpen ? 'open' : ''}">
+              <div class="detail-grid">
+                <span class="detail-label">도로명 주소</span><span class="detail-val">${escapeHtml(place.roadAddress)}</span>
+                <span class="detail-label">WGS84 좌표</span><span class="detail-val">${Number(place.lat).toFixed(6)}, ${Number(place.lng).toFixed(6)}</span>
+                <span class="detail-label">전화번호</span><span class="detail-val">${phoneHtml}</span>
+                <span class="detail-label">영업시간</span><span class="detail-val">${escapeHtml(place.hours)}</span>
+                <span class="detail-label">휴무일</span><span class="detail-val">${escapeHtml(place.closedDays)}</span>
+                <span class="detail-label">주차장</span><span class="detail-val">${escapeHtml(place.parking)}</span>
+                <span class="detail-label">네이버지도</span><span class="detail-val">${naverLinkHtml}</span>
+                <span class="detail-label">좌표 기준</span><span class="detail-val">${escapeHtml(place.coordinateBasis || '미확인')}</span>
+                <span class="detail-label">확인 날짜</span><span class="detail-val">${escapeHtml(place.verifiedDate)}</span>
+                ${place.notes ? `<span class="detail-label">참고 메모</span><span class="detail-val">${escapeHtml(place.notes)}</span>` : ''}
+              </div>
+              ${winterHtml}
+            </div>
+          </article>
+        `);
+      });
+    });
+
+    listEl.innerHTML = htmlParts.join('');
+  }
+
+  function findStopById(stopId) {
+    for (const d of state.data.days) {
+      const found = d.stops.find((s) => s.stopId === stopId);
+      if (found) return { dayObj: d, stop: found, place: state.data.places[found.placeId] };
+    }
+    return null;
+  }
+
+  window.__jejuAppNav = function (stopId) {
+    const hit = findStopById(stopId);
+    if (hit && hit.place) launchNaverNavigation(hit.place);
+  };
+
+  function renderAll(shouldFitBounds) {
+    renderDayTabs();
+    renderProgress();
+    renderNextBar();
+    renderStopList();
+    renderMapView(shouldFitBounds);
+  }
+
+  // ---------- Event Wiring ----------
+  function bindEvents() {
+    // Day tabs
+    document.getElementById('dayTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.day-tab');
+      if (!btn) return;
+      state.activeDay = btn.dataset.day === 'all' ? 'all' : Number(btn.dataset.day);
+      saveAppState();
+      renderAll(true);
+    });
+
+    // Stop list delegation
+    document.getElementById('stopList').addEventListener('click', (e) => {
+      const target = e.target.closest('[data-action]');
+      if (!target) return;
+      const action = target.dataset.action;
+      const stopId = target.dataset.stop;
+
+      if (action === 'toggle-visit') {
+        const current = !!state.visited[stopId]?.done;
+        if (current) {
+          delete state.visited[stopId];
+          showToast('방문 완료를 취소했습니다.');
+        } else {
+          state.visited[stopId] = { done: true, time: new Date().toISOString() };
+          delete state.skipped[stopId];
+          showToast('방문 완료로 기록했습니다.');
+        }
+        saveAppState();
+        renderAll(false);
+      } else if (action === 'focus-stop') {
+        const hit = findStopById(stopId);
+        if (hit && hit.place && isValidCoord(hit.place.lat, hit.place.lng)) {
+          state.selectedStopId = stopId;
+          state.autoFollow = false;
+          document.getElementById('followBtn').classList.remove('active');
+          map.setView([hit.place.lat, hit.place.lng], 15, { animate: true });
+          renderStopList();
+        }
+      } else if (action === 'nav') {
+        const hit = findStopById(stopId);
+        if (hit && hit.place) launchNaverNavigation(hit.place);
+      } else if (action === 'details') {
+        state.expandedDetails[stopId] = !state.expandedDetails[stopId];
+        renderStopList();
+      } else if (action === 'skip') {
+        if (state.skipped[stopId]) {
+          delete state.skipped[stopId];
+          showToast('건너뛰기를 해제했습니다.');
+        } else {
+          state.skipped[stopId] = true;
+          delete state.visited[stopId];
+          showToast('장소를 건너뛰기로 표시했습니다.');
+        }
+        saveAppState();
+        renderAll(false);
+      } else if (action === 'move-up' || action === 'move-down') {
+        const dayNum = Number(target.dataset.day);
+        const idx = Number(target.dataset.idx);
+        const d = state.data.days.find((x) => x.day === dayNum);
+        if (!d) return;
+        const swapIdx = action === 'move-up' ? idx - 1 : idx + 1;
+        if (swapIdx < 0 || swapIdx >= d.stops.length) return;
+        [d.stops[idx], d.stops[swapIdx]] = [d.stops[swapIdx], d.stops[idx]];
+        saveAppState();
+        renderAll(false);
+        showToast('방문 순서를 변경했습니다.');
+      } else if (action === 'delete') {
+        const dayNum = Number(target.dataset.day);
+        const d = state.data.days.find((x) => x.day === dayNum);
+        if (!d) return;
+        if (!confirm('이 항목을 일정에서 삭제할까요? (원본 일정 복원으로 언제든 되돌릴 수 있습니다.)')) return;
+        d.stops = d.stops.filter((s) => s.stopId !== stopId);
+        delete state.visited[stopId];
+        delete state.skipped[stopId];
+        saveAppState();
+        renderAll(false);
+        showToast('일정에서 삭제했습니다.');
+      }
+    });
+
+    // Map controls
+    document.getElementById('locateBtn').addEventListener('click', () => {
+      if (isValidCoord(state.gps.lat, state.gps.lng)) {
+        map.setView([state.gps.lat, state.gps.lng], 15, { animate: true });
+      } else {
+        startGpsWatch(true);
+      }
+    });
+
+    document.getElementById('followBtn').addEventListener('click', () => {
+      state.autoFollow = !state.autoFollow;
+      document.getElementById('followBtn').classList.toggle('active', state.autoFollow);
+      showToast(state.autoFollow ? '자동 위치 추적 ON' : '자동 위치 추적 OFF');
+      if (state.autoFollow && isValidCoord(state.gps.lat, state.gps.lng)) {
+        map.panTo([state.gps.lat, state.gps.lng], { animate: true });
+      }
+    });
+
+    document.getElementById('fitBoundsBtn').addEventListener('click', () => {
+      renderMapView(true);
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      state.mapFullscreen = !state.mapFullscreen;
+      document.getElementById('appShell').classList.toggle('map-fullscreen', state.mapFullscreen);
+      document.getElementById('fullscreenBtn').classList.toggle('active', state.mapFullscreen);
+      setTimeout(() => map && map.invalidateSize(), 240);
+    });
+
+    // Bottom sheet cycle: normal -> expanded -> collapsed -> normal
+    document.getElementById('sheetToggleBtn').addEventListener('click', () => {
+      if (state.mapFullscreen) {
+        state.mapFullscreen = false;
+        document.getElementById('appShell').classList.remove('map-fullscreen');
+        document.getElementById('fullscreenBtn').classList.remove('active');
+      }
+      const sheet = document.getElementById('bottomSheet');
+      const lbl = document.getElementById('sheetToggleLabel');
+      if (state.sheetMode === 'normal') {
+        state.sheetMode = 'expanded';
+        sheet.className = 'bottom-sheet expanded';
+        lbl.textContent = '목록 축소하기';
+      } else if (state.sheetMode === 'expanded') {
+        state.sheetMode = 'collapsed';
+        sheet.className = 'bottom-sheet collapsed';
+        lbl.textContent = '목록 펼치기';
+      } else {
+        state.sheetMode = 'normal';
+        sheet.className = 'bottom-sheet';
+        lbl.textContent = '일정 확장 / 축소';
+      }
+      setTimeout(() => map && map.invalidateSize(), 240);
+    });
+
+    // GPS Modal
+    document.getElementById('gpsStatusBtn').addEventListener('click', () => {
+      const body = document.getElementById('gpsModalBody');
+      const coordTxt = isValidCoord(state.gps.lat, state.gps.lng)
+        ? `${state.gps.lat.toFixed(6)}, ${state.gps.lng.toFixed(6)}`
+        : '미수신';
+      const accTxt = state.gps.accuracy ? `±${Math.round(state.gps.accuracy)}m` : '-';
+      body.innerHTML = `
+        <p><strong>상태:</strong> ${escapeHtml(document.getElementById('gpsStatusText').textContent)}</p>
+        <p><strong>현재 좌표(WGS84):</strong> ${escapeHtml(coordTxt)}</p>
+        <p><strong>정확도:</strong> ${escapeHtml(accTxt)}</p>
+        <p><strong>마지막 갱신:</strong> ${escapeHtml(formatTime(state.gps.timestamp))}</p>
+        ${state.gps.errorMsg ? `<p style="color:#dc2626;"><strong>안내:</strong> ${escapeHtml(state.gps.errorMsg)}</p>` : ''}
+        <p style="font-size:12px;">위치 정보는 기기 브라우저 내에서만 사용되며 외부 서버로 수집·저장되지 않습니다.</p>
+      `;
+      openModal('gpsModal');
+    });
+    document.getElementById('gpsRetryBtn').addEventListener('click', () => {
+      closeModal('gpsModal');
+      startGpsWatch(true);
+    });
+    document.getElementById('gpsCenterModalBtn').addEventListener('click', () => {
+      closeModal('gpsModal');
+      if (isValidCoord(state.gps.lat, state.gps.lng)) {
+        map.setView([state.gps.lat, state.gps.lng], 15, { animate: true });
+      } else {
+        showToast('수신된 현재 위치가 없습니다.');
+      }
+    });
+
+    // Winter Safety Modal
+    document.getElementById('winterBtn').addEventListener('click', () => {
+      const list = document.getElementById('winterLinksList');
+      const links = (state.data.meta && state.data.meta.winterSafetyLinks) || [];
+      list.innerHTML = links.map((l) => `
+        <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer"
+           style="display:block;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);text-decoration:none;color:var(--text);">
+          <div style="font-weight:800;font-size:13px;color:var(--primary);">${escapeHtml(l.title)} ↗</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${escapeHtml(l.desc)}</div>
+        </a>
+      `).join('');
+      openModal('winterModal');
+    });
+
+    // Theme toggle
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      document.getElementById('themeBtn').textContent = next === 'dark' ? '☀️' : '🌙';
+      try { localStorage.setItem(STORAGE_KEY_THEME, next); } catch (e) {}
+    });
+
+    // Add Place Modal
+    document.getElementById('addPlaceBtn').addEventListener('click', () => {
+      if (state.activeDay !== 'all') {
+        document.getElementById('addDay').value = String(state.activeDay);
+      }
+      openModal('addModal');
+    });
+    document.getElementById('addPlaceForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const dayNum = Number(document.getElementById('addDay').value);
+      const name = document.getElementById('addName').value.trim();
+      const addr = document.getElementById('addAddr').value.trim() || '미확인';
+      const lat = parseFloat(document.getElementById('addLat').value);
+      const lng = parseFloat(document.getElementById('addLng').value);
+      const cat = document.getElementById('addCat').value.trim() || '사용자 추가';
+
+      if (!name || !isValidCoord(lat, lng)) {
+        showToast('장소명과 올바른 위도/경도 숫자를 입력해 주세요.');
+        return;
+      }
+      const id = 'custom_' + Date.now();
+      state.data.places[id] = {
+        id, name, roadAddress: addr, lat, lng, category: cat,
+        phone: '미확인', hours: '미확인', closedDays: '미확인', parking: '미확인',
+        naverMapUrl: '미확인', verifiedDate: new Date().toISOString().slice(0, 10),
+        coordinateBasis: '사용자 직접 입력', winterSafety: false, notes: ''
+      };
+      const d = state.data.days.find((x) => x.day === dayNum);
+      if (d) {
+        d.stops.push({ stopId: `d${dayNum}-${id}`, placeId: id });
+      }
+      saveAppState();
+      closeModal('addModal');
+      e.target.reset();
+      renderAll(true);
+      showToast(`"${name}" 장소를 ${dayNum}일차에 추가했습니다.`);
+    });
+
+    // Restore Original Itinerary
+    document.getElementById('restoreBtn').addEventListener('click', () => {
+      if (!confirm('수정한 일정·순서·방문 기록을 모두 원본 25개 일정으로 복원할까요?')) return;
+      state.data = JSON.parse(JSON.stringify(state.originalData));
+      state.visited = {};
+      state.skipped = {};
+      state.selectedStopId = null;
+      saveAppState();
+      renderAll(true);
+      showToast('원본 3박 4일 일정으로 복원했습니다.');
+    });
+
+    // Modal close buttons & backdrop
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+      bd.addEventListener('click', (e) => {
+        if (e.target === bd) bd.classList.remove('open');
+      });
+    });
+
+    // Online / Offline indicator
+    const syncOnline = () => {
+      document.getElementById('offlineBanner').classList.toggle('show', !navigator.onLine);
+    };
+    window.addEventListener('online', () => { syncOnline(); renderMapView(false); showToast('인터넷에 다시 연결되었습니다.'); });
+    window.addEventListener('offline', () => { syncOnline(); showToast('오프라인 상태로 전환되었습니다.'); });
+    syncOnline();
+  }
+
+  // ---------- Boot ----------
+  async function boot() {
+    // Restore theme
+    try {
+      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+      if (savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.getElementById('themeBtn').textContent = '☀️';
+      }
+    } catch (e) {}
+
+    let loadedData = EMBEDDED_DATA;
+    try {
+      const res = await fetch('./places.json', { cache: 'no-cache' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json && Array.isArray(json.days) && json.places) {
+          loadedData = json;
+        }
+      }
+    } catch (e) {
+      // Fallback to EMBEDDED_DATA cleanly (e.g. file:// or offline first boot)
+    }
+
+    loadAppState(loadedData);
+    initMap();
+    bindEvents();
+    renderAll(true);
+    startGpsWatch(false);
+
+    // Register Service Worker on HTTPS / localhost
+    if ('serviceWorker' in navigator && /^https?:/.test(window.location.protocol)) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', boot);
+})();
+</script>
+</body>
+</html>

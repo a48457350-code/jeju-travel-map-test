@@ -1,0 +1,557 @@
+{
+  "meta": {
+    "title": "제주도 3박 4일 가족여행 GPS 지도",
+    "verifiedDate": "2026-12-25",
+    "totalStops": 25,
+    "uniquePlaces": 23,
+    "winterSafetyLinks": [
+      {
+        "title": "제주경찰청 도로 통제상황 (1100도로·516도로·산록도로)",
+        "url": "https://www.jjpolice.go.kr/jjpolice/notice/traffic.htm",
+        "desc": "대형·소형 차량 통제 및 월동장구(체인) 의무 구간 공식 확인"
+      },
+      {
+        "title": "제주교통정보센터 실시간 도로 CCTV",
+        "url": "https://www.jejuits.go.kr/",
+        "desc": "1100고지·사려니숲길 입구 등 주요 도로 실시간 적설·결빙 영상"
+      },
+      {
+        "title": "기상청 날씨누리 제주 기상특보",
+        "url": "https://www.weather.go.kr/w/special-report/overall.do",
+        "desc": "대설·강풍·한파 등 제주 산지 및 중산간 기상특보 확인"
+      },
+      {
+        "title": "비짓제주 사려니숲길 공식 이용안내",
+        "url": "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500281",
+        "desc": "사려니숲길 운영시간(09:00~17:00), 주차장(붉은오름 입구) 및 통제 안내"
+      }
+    ]
+  },
+  "days": [
+    {
+      "day": 1,
+      "title": "1일차",
+      "subtitle": "제주시 → 함덕·동부 → 서귀포",
+      "color": "#2563EB",
+      "stops": [
+        {
+          "stopId": "d1-1",
+          "placeId": "maducheon"
+        },
+        {
+          "stopId": "d1-2",
+          "placeId": "hamdeok"
+        },
+        {
+          "stopId": "d1-3",
+          "placeId": "london_bagel"
+        },
+        {
+          "stopId": "d1-4",
+          "placeId": "beecave"
+        },
+        {
+          "stopId": "d1-5",
+          "placeId": "marine_animal_museum"
+        },
+        {
+          "stopId": "d1-6",
+          "placeId": "dongbaknang"
+        },
+        {
+          "stopId": "d1-7",
+          "placeId": "seogwipo_hanaro"
+        }
+      ]
+    },
+    {
+      "day": 2,
+      "title": "2일차",
+      "subtitle": "서귀포 → 안덕·오설록 → 송악산",
+      "color": "#16A34A",
+      "stops": [
+        {
+          "stopId": "d2-1",
+          "placeId": "hotel_fine_jeju"
+        },
+        {
+          "stopId": "d2-2",
+          "placeId": "jeongbang_falls"
+        },
+        {
+          "stopId": "d2-3",
+          "placeId": "jeonwonilgi"
+        },
+        {
+          "stopId": "d2-4",
+          "placeId": "aerospace_museum"
+        },
+        {
+          "stopId": "d2-5",
+          "placeId": "osulloc"
+        },
+        {
+          "stopId": "d2-6",
+          "placeId": "songaksan"
+        },
+        {
+          "stopId": "d2-7",
+          "placeId": "gogyul"
+        }
+      ]
+    },
+    {
+      "day": 3,
+      "title": "3일차",
+      "subtitle": "서귀포 → 안덕·한림 → 1100고지 → 서귀포",
+      "color": "#EA580C",
+      "stops": [
+        {
+          "stopId": "d3-1",
+          "placeId": "hotel_fine_jeju"
+        },
+        {
+          "stopId": "d3-2",
+          "placeId": "chungnam_sikdang"
+        },
+        {
+          "stopId": "d3-3",
+          "placeId": "christmas_museum"
+        },
+        {
+          "stopId": "d3-4",
+          "placeId": "troy_farm"
+        },
+        {
+          "stopId": "d3-5",
+          "placeId": "isidore_ranch"
+        },
+        {
+          "stopId": "d3-6",
+          "placeId": "highland_1100"
+        },
+        {
+          "stopId": "d3-7",
+          "placeId": "bada_pig"
+        }
+      ]
+    },
+    {
+      "day": 4,
+      "title": "4일차",
+      "subtitle": "서귀포 → 사려니숲길·돌문화공원 → 제주공항",
+      "color": "#7C3AED",
+      "stops": [
+        {
+          "stopId": "d4-1",
+          "placeId": "hotel_fine_jeju"
+        },
+        {
+          "stopId": "d4-2",
+          "placeId": "saryeoni_entrance"
+        },
+        {
+          "stopId": "d4-3",
+          "placeId": "stone_park"
+        },
+        {
+          "stopId": "d4-4",
+          "placeId": "jeju_airport"
+        }
+      ]
+    }
+  ],
+  "places": {
+    "maducheon": {
+      "id": "maducheon",
+      "name": "마두천칼국수",
+      "roadAddress": "제주특별자치도 제주시 용해로 45, 1층",
+      "lat": 33.5130922,
+      "lng": 126.5030506,
+      "category": "음식점 (칼국수)",
+      "phone": "064-711-9288",
+      "hours": "목~화 10:00~16:00 (라스트오더 15:20~15:30, 재료 소진 시 마감)",
+      "closedDays": "매주 수요일",
+      "parking": "무료 주차 가능 안내와 전용주차장 협소 후기가 혼재 (현장 확인 권장)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "용담이동 940-15 건물 기준 좌표 (VisitJeju·Maptons 교차검증)",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "hamdeok": {
+      "id": "hamdeok",
+      "name": "함덕해수욕장",
+      "roadAddress": "제주특별자치도 제주시 조천읍 함덕리 1004-5 (공영주차장 기준)",
+      "lat": 33.5417485,
+      "lng": 126.6698904,
+      "category": "해수욕장 / 공영주차장",
+      "phone": "064-728-3989",
+      "hours": "상시 개방",
+      "closedDays": "연중무휴",
+      "parking": "무료 공영주차장 완비 (함덕리 1004-5 일대)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 함덕해수욕장 차량 공영주차장(way/284426512) 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "london_bagel": {
+      "id": "london_bagel",
+      "name": "런던베이글뮤지엄 제주",
+      "roadAddress": "제주특별자치도 제주시 구좌읍 동복로 85",
+      "lat": 33.5536,
+      "lng": 126.71559,
+      "category": "카페 / 베이커리",
+      "phone": "0507-1316-2697",
+      "hours": "매일 08:00~18:00",
+      "closedDays": "연중무휴 (당일 재고 소진 시 조기 마감 가능)",
+      "parking": "무료 주차장 / 공용주차장 안내 (혼잡 시간대 대기 주의)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju 등록 매장 좌표 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "beecave": {
+      "id": "beecave",
+      "name": "비케이브",
+      "roadAddress": "제주특별자치도 제주시 조천읍 동백로 122",
+      "lat": 33.5084448,
+      "lng": 126.7200224,
+      "category": "카페 (동굴/정원)",
+      "phone": "0507-1410-8022",
+      "hours": "10:00~18:00 (일부 안내 10:00~17:30, 방문 전 확인 권장)",
+      "closedDays": "출처 상충 (비짓제주 매주 화요일 / 구글지도 화·목 휴무 — 방문 전 확인 필요)",
+      "parking": "자체 주차 공간 보유",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju 등록 지점 좌표 기준",
+      "winterSafety": false,
+      "notes": "영업시간·휴무일 출처 간 차이가 있어 방문 전 전화 확인 권장"
+    },
+    "marine_animal_museum": {
+      "id": "marine_animal_museum",
+      "name": "제주해양동물박물관",
+      "roadAddress": "제주특별자치도 서귀포시 성산읍 서성일로 689-21",
+      "lat": 33.42965,
+      "lng": 126.85561,
+      "category": "박물관",
+      "phone": "064-782-3711",
+      "hours": "목~화 09:00~18:00 (입장 마감 17:00)",
+      "closedDays": "매주 수요일 정기휴관",
+      "parking": "박물관 옆 넓은 주차장 / 공용주차장 완비",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju 등록 지점 좌표 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "dongbaknang": {
+      "id": "dongbaknang",
+      "name": "동박낭",
+      "roadAddress": "제주특별자치도 서귀포시 남원읍 태위로 275-2",
+      "lat": 33.2760352,
+      "lng": 126.6770034,
+      "category": "카페 (동백 정원)",
+      "phone": "064-764-3004",
+      "hours": "매일 08:00~17:00",
+      "closedDays": "미확인",
+      "parking": "미확인",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 건물/업소 노드(node/8442079090) 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "seogwipo_hanaro": {
+      "id": "seogwipo_hanaro",
+      "name": "서귀포농협 하나로마트",
+      "roadAddress": "제주특별자치도 서귀포시 516로 40 (본점 기준)",
+      "lat": 33.25749,
+      "lng": 126.58132,
+      "category": "마트",
+      "phone": "064-767-5101",
+      "hours": "08:30~21:00 (일부 안내 08:00~22:00, 방문 전 확인 권장)",
+      "closedDays": "미확인",
+      "parking": "전용 주차장 완비",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju 본점 좌표 기준 (시내 지점: 천지지점 서문로29번길 26)",
+      "winterSafety": false,
+      "notes": "동명 지점 주의: 대형 본점(516로 40) 기준 등록. 호텔 화인 제주 인근 소형 지점은 천지지점(서문로29번길 26)"
+    },
+    "hotel_fine_jeju": {
+      "id": "hotel_fine_jeju",
+      "name": "호텔 화인 제주",
+      "roadAddress": "제주특별자치도 서귀포시 칠십리로 87",
+      "lat": 33.2404571,
+      "lng": 126.5650223,
+      "category": "숙박 (호텔)",
+      "phone": "064-763-9540",
+      "hours": "체크인 15:00 / 체크아웃 11:00",
+      "closedDays": "연중무휴",
+      "parking": "무료 셀프 주차 가능",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 호텔 건물 노드(node/8441478471) 기준",
+      "winterSafety": false,
+      "notes": "2~4일차 공통 출발 숙소"
+    },
+    "jeongbang_falls": {
+      "id": "jeongbang_falls",
+      "name": "정방폭포",
+      "roadAddress": "제주특별자치도 서귀포시 칠십리로214번길 37 (주차장: 동홍동 278)",
+      "lat": 33.244631,
+      "lng": 126.5737604,
+      "category": "관광지 (폭포)",
+      "phone": "064-733-1530",
+      "hours": "매일 09:00~17:50 (입장 마감 17:30, 기상 악화 시 통제)",
+      "closedDays": "연중무휴 (기상 악화 시 출입 통제)",
+      "parking": "공영주차장 완비",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 정방폭포 차량 공영주차장(way/243282399) 기준",
+      "winterSafety": true,
+      "notes": "강풍·높은 파도·기상 악화 시 임시 통제 가능"
+    },
+    "jeonwonilgi": {
+      "id": "jeonwonilgi",
+      "name": "전원일기 동광점",
+      "roadAddress": "제주특별자치도 서귀포시 안덕면 신화역사로 548 (지번: 동광리 533-3)",
+      "lat": 33.3098665,
+      "lng": 126.3462165,
+      "category": "음식점 (한식/쌈밥)",
+      "phone": "064-763-5060",
+      "hours": "매일 09:30~21:00",
+      "closedDays": "미확인",
+      "parking": "넓은 자체 주차장 보유",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 업소 노드 기준 (일부 플랫폼 도로명 표기 상이, 지번 동광리 533-3 참조)",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "aerospace_museum": {
+      "id": "aerospace_museum",
+      "name": "제주항공우주박물관",
+      "roadAddress": "제주특별자치도 서귀포시 안덕면 녹차분재로 218",
+      "lat": 33.30413,
+      "lng": 126.299675,
+      "category": "박물관",
+      "phone": "064-800-2000",
+      "hours": "09:00~18:00 (입장·매표 마감 17:00)",
+      "closedDays": "매월 셋째 월요일 정기휴관 (방문 전 공식 홈페이지 확인 권장)",
+      "parking": "무료 대형 주차장 완비",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju·OSM 박물관 본관 좌표 교차검증",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "osulloc": {
+      "id": "osulloc",
+      "name": "오설록 티 뮤지엄",
+      "roadAddress": "제주특별자치도 서귀포시 안덕면 신화역사로 15",
+      "lat": 33.305894,
+      "lng": 126.28942,
+      "category": "박물관 / 카페",
+      "phone": "064-794-5312",
+      "hours": "동절기 09:00~18:00 / 하절기 09:00~19:00",
+      "closedDays": "연중무휴",
+      "parking": "무료 주차장 완비",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 건물 노드(node/8442046349) 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "songaksan": {
+      "id": "songaksan",
+      "name": "송악산둘레길",
+      "roadAddress": "제주특별자치도 서귀포시 대정읍 송악관광로 421-1 (입구·주차장 일대)",
+      "lat": 33.2077142,
+      "lng": 126.2909893,
+      "category": "자연 / 산책로",
+      "phone": "064-760-2917",
+      "hours": "상시 개방",
+      "closedDays": "연중무휴",
+      "parking": "송악산 공영주차장 이용 가능",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju 송악산둘레길 입구·송악관광로 421-1 좌표 기준",
+      "winterSafety": true,
+      "notes": "해안 강풍 및 체감온도 저하 주의"
+    },
+    "gogyul": {
+      "id": "gogyul",
+      "name": "고결 고등어 숯불 반상",
+      "roadAddress": "제주특별자치도 서귀포시 대정읍 형제해안로 322",
+      "lat": 33.2067908,
+      "lng": 126.2900578,
+      "category": "음식점 (한식/고등어반상)",
+      "phone": "미확인",
+      "hours": "09:15~16:30 (라스트오더 15:50)",
+      "closedDays": "미확인",
+      "parking": "미확인 (송악산 인근 주차 여부 현장 확인 필요)",
+      "naverMapUrl": "https://map.naver.com/p/entry/place/2074858091",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 형제해안로 322 건물 좌표 기준 (공식 홈페이지 네이버지도 링크 확인)",
+      "winterSafety": false,
+      "notes": "공식 홈페이지(gogyeoljeju.kr)에서 송악산점 운영시간 및 네이버지도 링크 검증"
+    },
+    "chungnam_sikdang": {
+      "id": "chungnam_sikdang",
+      "name": "충남식당",
+      "roadAddress": "제주특별자치도 서귀포시 솔동산로 26 (지번: 서귀동 644-5)",
+      "lat": 33.2427,
+      "lng": 126.5635133,
+      "category": "음식점 (한식)",
+      "phone": "064-762-7013",
+      "hours": "미확인",
+      "closedDays": "미확인",
+      "parking": "건물 내 무료 주차 가능 안내 (현장 확인 권장)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 솔동산로 26 충남식당 노드 기준",
+      "winterSafety": false,
+      "notes": "동명 식당 주의: 3일차 호텔 화인 제주 출발 동선상 인접한 서귀포시 서귀동 솔동산로 26 지점 등록 (성산읍 성산등용로 94-1에도 동명 식당 존재)"
+    },
+    "christmas_museum": {
+      "id": "christmas_museum",
+      "name": "바이나흐튼 크리스마스박물관",
+      "roadAddress": "제주특별자치도 서귀포시 안덕면 평화로 654",
+      "lat": 33.308956,
+      "lng": 126.3279,
+      "category": "박물관",
+      "phone": "0507-1328-7976",
+      "hours": "매일 10:30~18:00",
+      "closedDays": "연중무휴",
+      "parking": "공용주차장 보유",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju 등록 좌표 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "troy_farm": {
+      "id": "troy_farm",
+      "name": "트로이테마농원",
+      "roadAddress": "제주특별자치도 서귀포시 안덕면 녹차분재로 56",
+      "lat": 33.2946012,
+      "lng": 126.2957381,
+      "category": "체험농원 (감귤/승마)",
+      "phone": "064-792-8625",
+      "hours": "동절기(11~2월) 09:00~17:00",
+      "closedDays": "미확인",
+      "parking": "미확인",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 안덕면 녹차분재로 도로 기준점 (세부 진입구 좌표는 내비게이션 안내 확인 권장)",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "isidore_ranch": {
+      "id": "isidore_ranch",
+      "name": "성이시돌목장",
+      "roadAddress": "제주특별자치도 제주시 한림읍 산록남로 53",
+      "lat": 33.3471459,
+      "lng": 126.3267533,
+      "category": "목장 / 관광지",
+      "phone": "미확인",
+      "hours": "상시 개방 (야외 관람 기준)",
+      "closedDays": "연중무휴",
+      "parking": "미확인 (목장 주변 주차 공간 현장 확인 권장)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 성이시돌목장(금악리) 기준 좌표",
+      "winterSafety": true,
+      "notes": "중산간 지역으로 겨울철 노면 결빙·안개 주의"
+    },
+    "highland_1100": {
+      "id": "highland_1100",
+      "name": "1100고지",
+      "roadAddress": "제주특별자치도 서귀포시 1100로 1555 (1100고지 휴게소·습지 기준)",
+      "lat": 33.3578491,
+      "lng": 126.4624245,
+      "category": "자연 / 고산습지",
+      "phone": "064-740-6000",
+      "hours": "습지 상시 개방 / 휴게소 06:00~16:30 (기상·통제에 따라 변동)",
+      "closedDays": "기상 악화·폭설 시 1100도로 전면 또는 부분 통제 가능",
+      "parking": "1100고지 휴게소 무료 주차장 (겨울철 만차·갓길 정체 빈번)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 1100로 1555 (1100고지 휴게소·습지 입구) 기준",
+      "winterSafety": true,
+      "notes": "해발 1,100m 고산 구간: 출발 전 제주경찰청 도로 통제상황 및 CCTV 필수 확인 (소형차 월동장구·체인 필요 여부 확인)"
+    },
+    "bada_pig": {
+      "id": "bada_pig",
+      "name": "바다를본돼지 서귀포올레시장점",
+      "roadAddress": "제주특별자치도 서귀포시 칠십리로 123, 2층",
+      "lat": 33.2430962,
+      "lng": 126.5676121,
+      "category": "음식점 (흑돼지)",
+      "phone": "064-900-1005",
+      "hours": "매일 12:00~22:00",
+      "closedDays": "미확인",
+      "parking": "미확인",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 칠십리로 123 건물 좌표 기준",
+      "winterSafety": false,
+      "notes": ""
+    },
+    "saryeoni_entrance": {
+      "id": "saryeoni_entrance",
+      "name": "한라산둘레길(사려니숲길)입구",
+      "roadAddress": "제주특별자치도 서귀포시 표선면 남조로 1487-73 (붉은오름 입구 주차장 기준)",
+      "lat": 33.4014296,
+      "lng": 126.6756716,
+      "category": "자연 / 숲길",
+      "phone": "064-900-8800",
+      "hours": "09:00~17:00 (17:00 이전 퇴장)",
+      "closedDays": "연중무휴 (폭설·호우 등 기상 악화 시 부분/전면 통제 가능)",
+      "parking": "비자림로 입구는 별도 주차장 없음 → 남조로 붉은오름 입구 무료 주차장 이용 권장",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "공공데이터포털·한국산림복지진흥원 붉은오름 입구 주차장 기준 (비자림로 입구: 33.4230080, 126.6259316)",
+      "winterSafety": true,
+      "notes": "복수 입구 주의: 차량 이동 시 주차 가능한 남조로 붉은오름 입구 기준 좌표 등록. 겨울철 적설·결빙 시 출입 통제 여부 사전 확인 필수"
+    },
+    "stone_park": {
+      "id": "stone_park",
+      "name": "제주돌문화공원",
+      "roadAddress": "제주특별자치도 제주시 조천읍 남조로 2023",
+      "lat": 33.4495978,
+      "lng": 126.6587886,
+      "category": "박물관 / 생태공원",
+      "phone": "064-710-7732",
+      "hours": "화~일 09:00~18:00 (매표 마감 17:00)",
+      "closedDays": "매주 월요일 (공휴일이면 익일 휴원), 1월 1일, 설날·추석 당일",
+      "parking": "공원 전용 주차장 완비",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "OSM 제주돌문화공원 기준 좌표",
+      "winterSafety": true,
+      "notes": "남조로 중산간 구간으로 겨울철 도로 결빙·안개 확인 권장"
+    },
+    "jeju_airport": {
+      "id": "jeju_airport",
+      "name": "제주국제공항",
+      "roadAddress": "제주특별자치도 제주시 공항로 2",
+      "lat": 33.5063344,
+      "lng": 126.4952613,
+      "category": "공항 / 교통",
+      "phone": "1661-2626",
+      "hours": "항공 운항시간 기준 운영",
+      "closedDays": "연중무휴",
+      "parking": "P1 여객주차장·P2 장기주차장 유료 운영 (주차문의 064-797-2701)",
+      "naverMapUrl": "미확인",
+      "verifiedDate": "2026-12-25",
+      "coordinateBasis": "VisitJeju·OSM 제주국제공항 여객터미널 진입 기준 좌표",
+      "winterSafety": false,
+      "notes": "렌터카 반납 시 셔틀 이동 시간 여유 확보 권장"
+    }
+  }
+}
